@@ -631,7 +631,7 @@ function axeBilan({c,i}){const nom=ATH[cur].collNom;
  <button class="add" style="margin-top:6px" onclick="S().constats[${i}].inds.push({l:'',v:'',q:''});render()">+ Indicateur</button></div>`;}
 function bilanQual(){const s=S();if(!s.bq)s.bq={ok:'',ko:''};const G=s.constats.map((c,i)=>({c,i})).filter(({c})=>isCom(c));
  return `<div class="card"><h2>Bilan qualitatif de la compétition</h2>
- <div class="grid g2"><div><label>Ce qui s’est bien passé, ce qui a bien fonctionné</label><textarea data-p="bq.ok"></textarea></div><div><label>Ce qui n’a pas fonctionné</label><textarea data-p="bq.ko"></textarea></div></div>
+ <div class="grid g2"><div><label>Ce qui s’est bien passé, ce qui a bien fonctionné</label><textarea data-p="bq.ok"></textarea></div><div><label>Ce qui peut être amélioré</label><textarea data-p="bq.ko"></textarea></div></div>
  <div class="sub">Axes d’amélioration globaux</div><p class="hint">Axes communs à toutes les épreuves. Les axes propres à une épreuve se saisissent en bas du bilan de l’épreuve.</p>
  ${G.map(axeBilan).join('')}<button class="add" onclick="addAxe(['*'],'${ATH[cur].coll?'coll':'ind'}')">+ Ajouter un axe d’amélioration global</button></div>`;}
 // Une section par épreuve (compétition de référence, ambitions, performance visée) ; placée en bas du bilan de l'épreuve quand il existe
@@ -756,7 +756,7 @@ function buildBilan(){CTX=null;
     <div class="sat">Satisfaction de l’athlète sur ce bilan : <b>${esc(s.sat)} / 10</b></div></div>
   </div>
   ${s.bq&&(s.bq.ok||s.bq.ko)?`<div class="card"><div class="card-head"><span class="t">Bilan <span class="acc">qualitatif</span></span><span class="meta">compétition de référence</span></div>
-   <div class="pa-g" style="grid-template-columns:1fr 1fr"><div class="pa-c"><span class="l">Ce qui s’est bien passé, ce qui a bien fonctionné</span>${esc(s.bq.ok).replace(/\n/g,'<br>')||'<span class="rz-empty">—</span>'}</div><div class="pa-c"><span class="l">Ce qui n’a pas fonctionné</span>${esc(s.bq.ko).replace(/\n/g,'<br>')||'<span class="rz-empty">—</span>'}</div></div></div>`:''}
+   <div class="pa-g" style="grid-template-columns:1fr 1fr"><div class="pa-c"><span class="l">Ce qui s’est bien passé, ce qui a bien fonctionné</span>${esc(s.bq.ok).replace(/\n/g,'<br>')||'<span class="rz-empty">—</span>'}</div><div class="pa-c"><span class="l">Ce qui peut être amélioré</span>${esc(s.bq.ko).replace(/\n/g,'<br>')||'<span class="rz-empty">—</span>'}</div></div></div>`:''}
   <div class="card"><div class="card-head"><span class="t">${ATH[cur].coll?'De l’analyse collective <span class="acc">au plan d’action individuel</span>':'De l’analyse <span class="acc">au plan d’action</span>'}</span><span class="meta">${acts.filter(x=>x.a.st==='prio').length} prioritaire(s) · ${acts.filter(x=>x.a.st==='mener').length} à mener</span></div>
    <div class="fil-h"><span>${ATH[cur].coll?'Axe d’amélioration collectif → mon rôle':MIX()?'Ce qui est observé (collectif → mon rôle)':'Ce qui est observé'}</span><span></span><span>Ce qui va être fait</span><span></span><span>Comment on saura que ça marche</span></div>
    ${acts.length?G.map(g=>(multi&&g.t?`<div class="grp-h">${esc(g.t)}</div>`:'')+g.items.map(({c,i,a:x})=>`<div class="fil-r">
