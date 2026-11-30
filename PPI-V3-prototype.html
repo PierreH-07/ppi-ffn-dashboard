@@ -585,7 +585,7 @@ const PAGES=[
 ()=>planPage(),
 // 5 Compétitions
 ()=>{const s=S();return head('5. Calendrier','Planning de compétition : pour chaque compétition, les épreuves et le résultat attendu ; pour une compétition de développement, les objectifs de progrès.')+
- methode('Calendrier',['Quelles sont les compétitions incontournables (sélection, expérience, etc.) ?','Pourquoi ajouter cette compétition au calendrier ?'],['Un calendrier cohérent avec le plan d’action, qui permet de valider des compétences ou de les mettre à l’épreuve de la compétition.'])+
+ methode('Calendrier',['Quelles sont les compétitions incontournables (sélection, expérience, etc.) ?','Pourquoi ajouter cette compétition au calendrier ?'],['Un calendrier cohérent avec le plan d’action, qui permet de valider des compétences ou de les mettre à l’épreuve de la compétition.'])+perfCard()+
  `<div class="card"><h2>Compétitions</h2>${s.comps.length?'':'<p class="empty">Aucune compétition.</p>'}${s.comps.map((c,i)=>`<div class="item ${c.t==='res'?'act':'dev'}"><button class="rm" onclick="S().comps.splice(${i},1);render()">×</button><div class="grid g4">
  <div><label>Compétition</label><input data-p="comps.${i}.n"></div><div><label>Début</label><input type="date" data-p="comps.${i}.d1"></div><div><label>Fin</label><input type="date" data-p="comps.${i}.d2"></div>
  <div><label>Type</label><select data-p="comps.${i}.t" data-rr="1"><option value="res" ${c.t==='res'?'selected':''}>Objectif de résultats</option><option value="dev" ${c.t==='dev'?'selected':''}>Objectif de développement</option></select></div></div>
@@ -727,11 +727,11 @@ function actsCard(o,filt){const cs=S().constats;const L=cs.map((c,i)=>({c,i})).f
 const PLAN_METHODE=()=>methode('Plan d’action',['Quel sera le rôle de chacun dans la mise en œuvre des actions ?','Quelles actions traiter en priorité, et lesquelles peuvent attendre ?','Quel est le prochain pas, directement accessible depuis le diagnostic ?','Quelle compétence chaque action vise-t-elle à construire, et en combien de temps ?'],['<b>Une hiérarchie des actions</b> : toutes les compétences ne peuvent pas être travaillées en même temps.','<b>Le prochain pas en ligne de mire</b> : l’étape directement accessible, parce que située à un niveau de difficulté optimal.','<b>Une vision claire de qui fait quoi</b> et des ressources nécessaires à chaque action']);
 function planPage(){initActs();
  return head(lab(3),(MIX()?'Reprend les actions définies dans « '+lab(8)+' » (au service du collectif) et ajoute une action par axe d’amélioration individuel. C’est ici que l’on arbitre : une action au service du collectif peut être modifiée, ou écartée comme « pas prioritaire ». ':'Une action par axe d’amélioration, à partir des objectifs de progression fixés dans l’analyse : comment, avec qui, quand. ')+STLEAD)+
- PLAN_METHODE()+perfCard()+actsCard({st:true},()=>true)+prioBoard();}
+ PLAN_METHODE()+actsCard({st:true},()=>true)+prioBoard();}
 function rolePage(){initActs();const C=ATH[cur].coll;
  if(!C)S().constats.forEach(c=>{if(isCollC(c)&&!c.a.st)c.a.st='mener';});
  return head(lab(8),'Partie 2 — à remplir individuellement par l’athlète et son entraîneur, à partir des axes d’amélioration collectifs. Pour chaque axe d’amélioration : mon rôle (ce que l’axe d’amélioration demande à l’athlète, mesuré par au moins un indicateur individuel), puis l’action associée.'+(C?' '+STLEAD:' L’arbitrage (rang, pas prioritaire) se fait dans le plan d’action, avec les actions individuelles.'))+methode(lab(8),['Quelle est la contribution de l’athlète à cet objectif : que doit-il mieux faire, lui ?'],['La contribution claire de l’athlète au projet, ce qu’il doit faire pour permettre au collectif de progresser','Des objectifs clairs et mesurables'])+(C?PLAN_METHODE():'')+
- (ATH[cur].tplInd?document.getElementById(ATH[cur].tplInd).innerHTML:'')+(C?perfCard():'')+actsCard({role:true,st:C},c=>isCollC(c))+(C?prioBoard():'');}
+ (ATH[cur].tplInd?document.getElementById(ATH[cur].tplInd).innerHTML:'')+actsCard({role:true,st:C},c=>isCollC(c))+(C?prioBoard():'');}
 
 // ===== Bilan PDF =====
 const fmtD=d=>{if(!d)return '';const m=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];const [y,mo,da]=d.split('-');return `${+da} ${m[+mo-1]} ${y}`;};
