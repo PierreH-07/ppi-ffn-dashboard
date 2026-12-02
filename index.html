@@ -1399,10 +1399,14 @@ async function loadNageurs() {
     } else if (currentUser.role === 'entraineur_national') {
       // Entraîneur national : tous les nageurs de sa discipline
       // (double projet : la 2e discipline compte aussi ; colonne absente → requête historique)
+      // Eau libre : voit aussi la natation course (règle supabase/acces_el_voit_nc.sql)
       if (currentUser.discipline) {
+        const ds = currentUser.discipline === 'eau-libre'
+          ? ['eau-libre', 'natation-bassin'] : [currentUser.discipline];
+        const liste = ds.join(',');
         query = avecMultiEntraineurs
-          ? query.or(`discipline.eq.${currentUser.discipline},discipline_2.eq.${currentUser.discipline}`)
-          : query.eq('discipline', currentUser.discipline);
+          ? query.or(`discipline.in.(${liste}),discipline_2.in.(${liste})`)
+          : query.in('discipline', ds);
       }
     }
     // dtn : pas de filtre → tous les nageurs
