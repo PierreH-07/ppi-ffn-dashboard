@@ -624,12 +624,17 @@ const PAGES=[
 // ===== Bilan : bilan qualitatif global + axes d'amélioration (globaux et par épreuve), observation et indicateurs (valeur actuelle) =====
 const epKind=e=>ATH[cur].coll?'coll':(ATH[cur].collEp||[]).includes(e)?'coll':'ind';
 function addAxe(ep,k){S().constats.push({id:nid(),dim:'',prio:'',txt:'',sep:'',diff:'',k,ep,a:newAct(),inds:[{l:'',v:'',q:''}]});render();}
+// Axes globaux : exemples sur les aspects génériques de la performance (récupération, nutrition, environnement…), pas sur la course
+const EXOBS_G={nc:'ex. sommeil écourté pendant la compétition, récupération insuffisante entre les séries et les finales…',el:'ex. ravitaillement mal toléré en course, hydratation insuffisante par forte chaleur…',na:'ex. fatigue accumulée sur les jours de compétition, temps de récupération réduit entre deux passages…',pl:'ex. longue attente entre les plongeons mal gérée, décalage horaire qui perturbe la préparation…',wp:'ex. récupération insuffisante entre deux matchs rapprochés, repas mal adaptés aux horaires des matchs…'};
+const EXIND_G={nc:['Durée de sommeil par nuit pendant la compétition','6,5 h','8 h'],el:['Perte de poids pendant la course (hydratation)','3 %','1,5 %'],na:['Temps de récupération active entre deux passages','5 min','15 min'],pl:['Délai d’adaptation au décalage horaire','4 jours','2 jours'],wp:['Durée de sommeil entre deux matchs','6,5 h','8 h']};
+const exObs=c=>isCom(c)?EXOBS_G[DKEY[cur]]:EXOBS[DKEY[cur]];
+const exInd=c=>isCom(c)?EXIND_G[DKEY[cur]]:[EXIND[cur][0],EXIND[cur][1],EXREQ[cur]];
 function axeBilan({c,i}){const nom=ATH[cur].collNom;
  return `<div class="item"><button class="rm" title="Supprimer" onclick="delConstat(${i})">×</button><h3>${cLab(c)}</h3>
  ${MIX()&&isCom(c)?`<div class="diff">${[['coll','Collectif ('+esc(nom)+')'],['ind','Individuel']].map(([v,l])=>`<label class="dopt"><input type="radio" name="k-${i}" ${(c.k||'ind')===v?'checked':''} onchange="S().constats[${i}].k='${v}';render()"> ${l}</label>`).join('')}</div>`:''}
- <label>Ce que j’ai observé</label><textarea data-p="constats.${i}.txt" placeholder="${EXOBS[DKEY[cur]]}"></textarea>
+ <label>Ce que j’ai observé</label><textarea data-p="constats.${i}.txt" placeholder="${exObs(c)}"></textarea>
  <label>Indicateurs : pourquoi choisir cet axe</label><p class="hint">Chiffré (temps, distance, note…), échelle de 1 à 5 évaluée par l’entraîneur, ou descriptif. Le niveau requis se fixe dans l’analyse conjointe.</p>
- ${IND_HEAD_B}${c.inds.map((d,j)=>indRow(`constats.${i}.inds.${j}`,`ind-${i}-${j}`,d,[EXIND[cur][0],EXIND[cur][1],EXREQ[cur]],'b')).join('')}
+ ${IND_HEAD_B}${c.inds.map((d,j)=>indRow(`constats.${i}.inds.${j}`,`ind-${i}-${j}`,d,exInd(c),'b')).join('')}
  <button class="add" style="margin-top:6px" onclick="S().constats[${i}].inds.push({l:'',v:'',q:''});render()">+ Indicateur</button></div>`;}
 function bilanQual(){const s=S();if(!s.bq)s.bq={ok:'',ko:''};const G=s.constats.map((c,i)=>({c,i})).filter(({c})=>isCom(c));
  return `<div class="card"><h2>Bilan qualitatif de la compétition</h2>
@@ -654,7 +659,7 @@ function anaAxe(c,i,C){const nom=ATH[cur].collNom;const I=c.inds.filter(d=>d.l||
  <div class="fil" style="margin-top:0"><span class="fk">Ce que j’ai observé</span> ${esc(c.txt)||'<span class=empty>non renseigné dans le bilan</span>'}</div>
  <label>1. Dimension de la performance concernée</label><select data-p="constats.${i}.dim" data-rr="1">${dimOpts(c.dim)}</select>
  <label>2. Écart entre le niveau actuel et ce qui doit être obtenu</label><p class="hint">Indicateurs saisis dans le bilan (à modifier dans le bilan) ; indiquer pour chacun le niveau requis pour l’objectif.</p>
- ${I.length?IND_HEAD('Indicateur','Niveau requis pour l’objectif')+c.inds.map((d,j)=>!(d.l||d.v)?'':indRow(`constats.${i}.inds.${j}`,`ind-${i}-${j}`,d,[EXIND[cur][0],EXIND[cur][1],EXREQ[cur]],'a')).join(''):'<p class="warn">Aucun indicateur saisi dans le bilan pour cet axe d’amélioration.</p>'}
+ ${I.length?IND_HEAD('Indicateur','Niveau requis pour l’objectif')+c.inds.map((d,j)=>!(d.l||d.v)?'':indRow(`constats.${i}.inds.${j}`,`ind-${i}-${j}`,d,exInd(c),'a')).join(''):'<p class="warn">Aucun indicateur saisi dans le bilan pour cet axe d’amélioration.</p>'}
  <label style="margin-top:10px">3. Objectif de progression</label><textarea class="sm" data-p="constats.${i}.sep" placeholder="Ce que l’on cherche à faire progresser cette saison, de la valeur actuelle vers le niveau requis"></textarea>
  <label>4. Indicateur de progrès : ce qui montrera que ${C?'l’athlète':'l’athlète'} a changé</label>${isCollC(c)?`<p class="hint">Pour un axe collectif, l’indicateur de progrès se choisit dans « ${esc(lab(8))} », parmi les indicateurs individuels.</p>`:mesBlock(c,i)}
  <label style="margin-top:10px">5. Difficulté de l’objectif : cet écart, pour cette saison, est…</label><div class="diff">${DIFF.map(([v,l])=>`<label class="dopt ${v}"><input type="radio" name="diff-${i}" value="${v}" ${c.diff===v?'checked':''} onchange="S().constats[${i}].diff='${v}';render()"> ${l}</label>`).join('')}</div></div>`;}
