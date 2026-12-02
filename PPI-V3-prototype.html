@@ -419,12 +419,13 @@ const EXA={
 const ex=k=>'Ex. : '+EXA[DKEY[cur]][k];
 const EPR={
  nc:['50m Libre','100m Libre','200m Libre','400m Libre','800m Libre','1500m Libre','50m Dos','100m Dos','200m Dos','50m Brasse','100m Brasse','200m Brasse','50m Papillon','100m Papillon','200m Papillon','200m 4 Nages','400m 4 Nages','4x100m Libre','4x200m Libre','4x100m 4 Nages'],
- el:['5km','10km','25km','Knock-out (KO)','4x1500m'],
+ el:['5km','10km','Knock-out (KO)','4x1500m'],
  na:['Solo technique','Solo libre','Duo technique','Duo libre','Duo mixte technique','Duo libre mixte','Par équipes libre','Par équipes technique','Par équipes acrobatique'],
  pl:['Tremplin 1m','Tremplin 3m','Plateforme 10m','Synchro tremplin 3m','Synchro plateforme 10m','Synchro plateforme 10m mixte','Synchro 3m mixte','High Diving 27m','High Diving 20m','Team Event']};
 const TOPS=[...Array.from({length:20},(_,i)=>i+1),25,30,40,50,100];
-function epHead(opt){const k=DKEY[cur];if(k==='wp')return `<div class="ephead wp"><span>Classement${opt?' (facultatif)':' visé'}</span><span></span></div>`;return `<div class="ephead ${k==='el'?'el':''}"><span>Épreuve</span>${k==='el'?'':`<span>${k==='nc'?'Temps':'Points'}${opt?' (facultatif)':' visé'+(k==='nc'?'':'s')}</span>`}<span>Classement${opt?' (facultatif)':' visé'}</span><span></span></div>`;}
-function epRows(path){const k=DKEY[cur];if(DOUBLE)return epRowsDouble(path);const arr=path.split('.').reduce((o,x)=>o[x],S());const js='S()'+path.split('.').map(x=>isNaN(x)?'.'+x:`[${x}]`).join('');
+function epHead(opt,bas){const k=bas?'nc':DKEY[cur];if(k==='wp')return `<div class="ephead wp"><span>Classement${opt?' (facultatif)':' visé'}</span><span></span></div>`;return `<div class="ephead ${k==='el'?'el':''}"><span>Épreuve</span>${k==='el'?'':`<span>${k==='nc'?'Temps':'Points'}${opt?' (facultatif)':' visé'+(k==='nc'?'':'s')}</span>`}<span>Classement${opt?' (facultatif)':' visé'}</span><span></span></div>`;}
+function epRows(path){const k=DKEY[cur];if(DOUBLE||(k==='el'&&path.startsWith('comps.')))return epRowsDouble(path); // eau libre : compétitions du calendrier avec épreuves bassin
+ const arr=path.split('.').reduce((o,x)=>o[x],S());const js='S()'+path.split('.').map(x=>isNaN(x)?'.'+x:`[${x}]`).join('');
   return arr.map((e,j)=>{const sel=`<select data-p="${path}.${j}.e"><option value="">-- Épreuve --</option>${EPR[k].map(x=>`<option ${x===e.e?'selected':''}>${x}</option>`).join('')}</select>`;
    const top=`<select data-p="${path}.${j}.top"><option value="">TOP</option>${TOPS.map(n=>`<option value="${n}" ${String(n)===e.top?'selected':''}>TOP ${n}</option>`).join('')}</select>`;
    const perf=k==='el'?'':(k==='nc'?`<input class="time-input" inputmode="numeric" data-p="${path}.${j}.r" placeholder="MM:SS.CC" maxlength="8" title="Format MM:SS.CC (ex. 00:49.40)">`:`<input type="number" step="0.01" min="0" data-p="${path}.${j}.r" placeholder="Points">`);
@@ -477,7 +478,8 @@ let CTX=null; // 'coll' : partie collective · 'ind' : analyse individuelle · n
 const kindOk=c=>CTX==='coll'?isCollC(c):CTX==='ind'?!isCollC(c):true;
 function cNum(c){return S().constats.filter(x=>isCollC(x)===isCollC(c)).indexOf(c)+1;}
 function cLab(c){return (isCollC(c)?'Axe d’amélioration collectif ':(MIX()?'Axe d’amélioration individuel ':'Axe d’amélioration '))+cNum(c);}
-function epList(){let L=[...(EPREF[cur]||[])];S().amb.forEach(a=>(a.ep||[]).forEach(e=>{if(!L.includes(e))L.push(e);}));S().perf.ep.forEach(e=>{if(e.e&&!L.includes(e.e))L.push(e.e);});const ce=ATH[cur].collEp;
+const NIV_BASSIN='Niveau en bassin'; // eau libre : axes d'amélioration sur le niveau en bassin (onglet du même nom en page 2)
+function epList(){let L=[...(EPREF[cur]||[])];S().amb.forEach(a=>(a.ep||[]).forEach(e=>{if(!L.includes(e))L.push(e);}));S().perf.ep.forEach(e=>{if(e.e&&!L.includes(e.e))L.push(e.e);});const ce=ATH[cur].collEp;if(DKEY[cur]==='el'&&!DOUBLE&&!L.includes(NIV_BASSIN))L.push(NIV_BASSIN);
   if(ce&&CTX==='coll')L=L.filter(e=>ce.includes(e));else if(ce&&CTX==='ind')L=L.filter(e=>!ce.includes(e));return L;}
 let EPT='*', BT={};
 function isCom(c){return !c.ep||c.ep.includes('*')||c.ep.length!==1;}
@@ -589,7 +591,7 @@ const PAGES=[
  `<div class="card"><h2>Compétitions</h2>${s.comps.length?'':'<p class="empty">Aucune compétition.</p>'}${s.comps.map((c,i)=>`<div class="item ${c.t==='res'?'act':'dev'}"><button class="rm" onclick="S().comps.splice(${i},1);render()">×</button><div class="grid g4">
  <div><label>Compétition</label><input data-p="comps.${i}.n"></div><div><label>Début</label><input type="date" data-p="comps.${i}.d1"></div><div><label>Fin</label><input type="date" data-p="comps.${i}.d2"></div>
  <div><label>Type</label><select data-p="comps.${i}.t" data-rr="1"><option value="res" ${c.t==='res'?'selected':''}>Objectif de résultats</option><option value="dev" ${c.t==='dev'?'selected':''}>Objectif de développement</option></select></div></div>
- ${c.ep.length?epHead(c.t==='dev'):''}${epRows('comps.'+i+'.ep')}
+ ${c.ep.length?epHead(c.t==='dev',DKEY[cur]==='el'):''}${epRows('comps.'+i+'.ep')}
  <button class="add" style="margin-top:6px" onclick="S().comps[${i}].ep.push({e:'',r:'',top:''});render()">+ Épreuve</button>
  ${c.t==='dev'?`<div class="encart"><label>Objectifs et attendus de progrès</label><textarea data-p="comps.${i}.prog" placeholder="Ce que l’on veut tester, travailler ou observer sur cette compétition, et comment on saura que ça a progressé"></textarea></div>`:''}</div>`).join('')}
  <button class="add" onclick="S().comps.push({n:'',d1:'',d2:'',t:'res',ep:[{e:'',r:'',top:''}],prog:''});render()">+ Ajouter une compétition</button></div>`;},
@@ -637,7 +639,7 @@ function bilanQual(){const s=S();if(!s.bq)s.bq={ok:'',ko:''};const G=s.constats.
 // Une section par épreuve (compétition de référence, ambitions, performance visée) ; placée en bas du bilan de l'épreuve quand il existe
 function bilanAxesEp(){const L=epList();if(!L.length)return '';const s=S();
  return '<div class="bax-rest"></div>'+L.map((e,n)=>{const A=s.constats.map((c,i)=>({c,i})).filter(({c})=>!isCom(c)&&c.ep[0]===e);
-  return `<div class="card bax" data-ep="${esc(e)}"><h2>Axes d’amélioration — ${esc(e)}</h2>${(EPREF[cur]||[]).includes(e)?'':'<p class="hint">Épreuve visée, sans résultat à la compétition de référence.</p>'}${A.map(axeBilan).join('')}<button class="add" onclick="addAxe([epList()[${n}]],epKind(epList()[${n}]))">+ Ajouter un axe d’amélioration pour cette épreuve</button></div>`;}).join('');}
+  return `<div class="card bax" data-ep="${esc(e)}"><h2>Axes d’amélioration — ${esc(e)}</h2>${(EPREF[cur]||[]).includes(e)||e===NIV_BASSIN?'':'<p class="hint">Épreuve visée, sans résultat à la compétition de référence.</p>'}${A.map(axeBilan).join('')}<button class="add" onclick="addAxe([epList()[${n}]],epKind(epList()[${n}]))">+ Ajouter un axe d’amélioration pour cette épreuve</button></div>`;}).join('');}
 function placeBax(m){const hs=[...m.querySelectorAll('.grph')];m.querySelectorAll('.bax').forEach(b=>{const h=hs.find(x=>x.textContent.trim()===b.dataset.ep);if(!h)return;
  let n=h.nextElementSibling;while(n&&n!==b&&!['grph','bax-rest','bax'].some(k=>n.classList.contains(k)))n=n.nextElementSibling;h.parentNode.insertBefore(b,n);});}
 const Q_CONSTAT=['À quelle dimension de la performance se rapporte cet axe d’amélioration ?','Quel est l’écart, sur cet indicateur, entre ce qui doit être obtenu et le niveau actuel ?','Quelle est la difficulté de l’objectif ?'];
