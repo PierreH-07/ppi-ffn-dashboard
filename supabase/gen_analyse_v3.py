@@ -390,7 +390,7 @@ def analyse_el(ath, wb, sources, lic_=None):
     if B and main_r:
         BR = [b for b in bas if b['type_ligne'] == 'reference' and b['sexe'] == sexe
               and b['epreuve'] == main_r['epreuve'] and b['competition'] == main_r['competition']]
-        cell = lambda b: f"{b['temps']} ({str(b['date'])[:7]})" if b and b['temps'] else '—'
+        cell = lambda b: (f"{b['temps']} ({str(b['date'])[:7]})" if b['date'] else str(b['temps'])) if b and b['temps'] else '—'
         junior = lic in JUN['lic'] and JUN['wb'] is not None
         RJ = lignes_ref_juniors('resultats') if junior else []
         nom_nc = {'400 NL': '400m Nage libre', '800 NL': '800m Nage libre', '1500 NL': '1500m Nage libre'}
