@@ -29,8 +29,8 @@ CREATE POLICY ppi_select_selon_role ON public.ppi_nageurs
     (SELECT public.ppi_role()) = 'dtn'
     OR (
       (SELECT public.ppi_role()) = 'entraineur_national'
-      AND (discipline = ANY ((SELECT public.ppi_disciplines_visibles()))
-           OR discipline_2 = ANY ((SELECT public.ppi_disciplines_visibles())))
+      AND (discipline = ANY (public.ppi_disciplines_visibles())
+           OR discipline_2 = ANY (public.ppi_disciplines_visibles()))
     )
     OR (
       (SELECT public.ppi_role()) = 'entraineur'
