@@ -169,3 +169,10 @@ Complète et remplace les [À VÉRIFIER] correspondants ci-dessus. « Fait » = 
 - `ppi_v3_liste.categorie` : Relève et Espoir = ambition libre (CEJ chaque année ; CMJ bassin années impaires, eau libre années paires ; CM ; JO), autres catégories = CM 2027 et JO 2028 imposés.
 - Référence juniors (page 2 V3) : moins de 18 ans au 31 décembre de la saison, quelle que soit la catégorie SAUF Elite et Senior (un moins de 18 ans Elite ou Senior reste comparé aux élites) → podium de la plus haute compétition juniors de la saison disponible dans Espadon (CEJ ou CMJ), sans les meilleurs performers ; en eau libre, colonne en plus dans le niveau en bassin (podium juniors en bassin). Format « nageurs côte à côte » pour toutes les épreuves de natation course.
 - Eau libre (page 2 V3) : comparaison au top 3 de la course de l'athlète (CE Paris pour les seniors, CEJ Sukoró pour les juniors), niveau en bassin de ce top 3 ; sources citées sur une ligne.
+
+## Décisions de Pierre du 2026-12-16 (affichage FR / EN du questionnaire V3)
+- Bouton FR / EN dans l'en-tête de `PPI-V3-prototype.html` (choix mémorisé dans le navigateur, clé `ppi_v3_lang`). Seul l'affichage est traduit : les valeurs enregistrées et envoyées à Supabase restent en français ; les saisies ne sont jamais traduites (`U()` / `data-notr`).
+- Bilan PDF : toujours en français. Frise : en français pour l'athlète ; bouton supplémentaire « frise entraîneur en anglais » quand « L'athlète s'entraîne à l'étranger » est coché.
+- Page 2 : intitulés techniques (colonnes, phases, notes, tuiles) traduits par la table `I18N_EN` et les règles `I18N_RX`.
+- Vocabulaire retenu : Analyse conjointe = Performance analysis ; Axe d'amélioration = Improvement ; Objectif de progression = Goal ; Indicateur de progrès = Indicator ; DTN = Technical Director.
+- Tout nouveau libellé du questionnaire doit être ajouté à `I18N_EN`, sinon il reste en français en mode EN.

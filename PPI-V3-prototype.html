@@ -145,7 +145,9 @@ tr.grp.g-m{border-top:10px solid transparent}
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#0E1655 0%,#0090D4 100%);min-height:100vh;padding:20px;margin:0;color:#333}
 .container{background:#fff;border-radius:20px;padding:40px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-width:1200px;margin:0 auto;box-sizing:border-box}
 @media(max-width:700px){body{padding:8px}.container{padding:16px 10px;border-radius:14px}}
-.header-section{text-align:center;margin-bottom:20px}
+.header-section{text-align:center;margin-bottom:20px;position:relative}
+.lang-btn{position:absolute;top:0;right:0;border:1px solid #0E1655;background:#fff;color:#0E1655;border-radius:999px;padding:4px 12px;font:600 13px 'Barlow',sans-serif;cursor:pointer}.lang-btn b{color:#E2001A}
+@media print{.lang-btn{display:none}}
 .maintitle{text-align:center;color:#333;margin:0 0 10px;font-size:2em}
 .subtitle{text-align:center;color:#666;margin:0 0 6px;font-size:1.1em}
 .proto{text-align:center;color:#999;font-size:12px;margin:0}
@@ -344,6 +346,7 @@ table.grp2 .dd{border-left:2px solid #e3eaf2;color:#555}
 <body>
 <div class="container">
  <div class="header-section">
+  <button type="button" id="langBtn" class="lang-btn" data-notr onclick="setLang(LANG==='en'?'fr':'en')"></button>
   <h1 class="maintitle">Projet de Performance - FFN</h1>
   <p class="subtitle" id="pageSubtitle"></p>
   <p class="proto">Prototype V3 · exemple pour présentation · envoi en base par le bouton de la page « Bilan PDF »</p>
@@ -363,6 +366,492 @@ table.grp2 .dd{border-left:2px solid #e3eaf2;color:#555}
 
 
 <script id="embedded-data" type="application/json"></script>
+<script>
+// ===== Affichage FR / EN (décision du 2026-12-16) =====
+// La traduction ne touche que l'affichage : les valeurs enregistrées et envoyées à Supabase restent en français.
+// Non traduit : ce qui est saisi, l'aperçu du bilan PDF (.rz-wrap, toujours en français), les éléments marqués data-notr.
+// Table FR → EN validée par Pierre le 2026-12-16. Ajouter ici tout nouveau libellé du questionnaire (clé = texte français).
+let LANG='fr';
+try{LANG=localStorage.getItem('ppi_v3_lang')==='en'?'en':'fr';}catch(e){}
+const I18N_N=s=>String(s).replace(/[’‘]/g,"'").replace(/[  ]/g,' ').replace(/\s+/g,' ').trim();
+const I18N_EN=new Map([
+// --- En-tête, navigation, étapes
+["Projet de Performance - FFN","Performance Project - FFN"],
+["Prototype V3 · exemple pour présentation · envoi en base par le bouton de la page « Bilan PDF »","Prototype V3 · example for presentation · sent to the database with the button on the “PDF review” page"],
+["Athlète (exemple) :","Athlete (example):"],
+["Ambitions","Ambitions"],
+["Bilan de la compétition de référence","Review of the reference competition"],
+["Analyse conjointe","Performance analysis"],
+["Analyse collective","Team analysis"],
+["Analyse individuelle","Individual analysis"],
+["Plan d'action 2026-27","Action plan 2026-27"],
+["Plan d'action","Action plan"],
+["Calendrier","Calendar"],
+["Engagement","Commitment"],
+["Administratif et staff","Administration and staff"],
+["Bilan PDF","PDF review"],
+["Bilan","Review"],
+["Précédent","Previous"],["Accueil","Home"],["Suivant","Next"],["Imprimer","Print"],
+["Prototype de présentation. Données de la page 2 : Espadon, World Aquatics, PDF Omega (European Aquatics), profils de performance EL 2026. Rien n'est enregistré ni envoyé.","Presentation prototype. Page 2 data: Espadon, World Aquatics, Omega PDFs (European Aquatics), 2026 open water performance profiles. Nothing is saved or sent."],
+["1. Les questions à se poser","1. Questions to ask"],
+["1. Les questions à se poser, pour chaque axe d'amélioration","1. Questions to ask, for each improvement"],
+["2. Ce qui doit émerger de cette partie de l'entretien","2. What should come out of this part of the meeting"],
+["Méthode","Method"],
+// --- Disciplines
+["Natation course","Swimming"],["Eau libre","Open water"],["Natation artistique","Artistic swimming"],["Plongeon","Diving"],["Water-polo","Water polo"],
+// --- Ambitions
+["Par défaut : Championnats du monde 2027 et Jeux olympiques 2028 (objectif obligatoire). Des ambitions à plus long terme peuvent s'ajouter (championnats du monde 2029 et 2031, Jeux olympiques 2032).","By default: 2027 World Championships and 2028 Olympic Games (mandatory goal). Longer-term ambitions can be added (2029 and 2031 World Championships, 2032 Olympic Games)."],
+["Ambition libre (Relève, Espoir) : choisir l'année et la compétition parmi les Championnats d'Europe juniors, les Championnats du monde juniors, les Championnats d'Europe U23, les Jeux mondiaux universitaires, les Championnats du monde et les Jeux olympiques, de 2027 à 2032.","Open ambition (Relève (next generation), Espoir (prospects)): choose the year and the competition among the European Junior Championships, the World Junior Championships, the European U23 Championships, the World University Games, the World Championships and the Olympic Games, from 2027 to 2032."],
+["Ambition libre (Relève, Espoir) : choisir l'année et la compétition parmi les Championnats d'Europe juniors, les Championnats du monde juniors, les Championnats du monde et les Jeux olympiques, de 2027 à 2032.","Open ambition (Relève (next generation), Espoir (prospects)): choose the year and the competition among the European Junior Championships, the World Junior Championships, the World Championships and the Olympic Games, from 2027 to 2032."],
+["Organisation de l'entretien","How the meeting is organised"],
+["Participants","Participants"],
+[": au minimum l'athlète et son ou ses entraîneurs ; si besoin, le staff élargi et la DTN.",": at least the athlete and their coach(es); if needed, the wider staff and the Technical Director."],
+["Animateur","Facilitator"],
+["(recommandé, pas obligatoire) : il fluidifie et cadre l'entretien, et complète l'outil. Le contenu, lui, appartient dans tous les cas à l'athlète et à ses entraîneurs.","(recommended, not mandatory): keeps the meeting flowing and on track, and fills in the tool. The content, in all cases, belongs to the athlete and their coaches."],
+["Déroulement","Format"],
+["athlète en épreuve individuelle : une seule séance, d'environ 1 h ;","athlete in an individual event: a single session of about 1 hour;"],
+["épreuve collective (duo, équipe) : deux temps, un temps collectif avec l'ensemble du collectif, puis un temps individuel avec chaque athlète.","team event (duet, team): two parts, a team session with the whole group, then an individual session with each athlete."],
+[": interroger les performances réalisées, en repartant de la compétition de référence, pour identifier les axes d'amélioration.",": examine the performances achieved, starting from the reference competition, to identify the improvements."],
+["Principe du projet","Principle of the project"],
+["Personne ne peut prévoir exactement la performance, ni tout le chemin qui mène à l'ambition. Ce projet sert à réunir les meilleures conditions, pas à garantir un résultat.","No one can predict performance exactly, nor the whole path that leads to the ambition. This project aims to bring together the best conditions, not to guarantee a result."],
+["L'objectif est d'identifier","The aim is to identify"],
+["le prochain pas","the next step"],
+[": à partir du diagnostic d'aujourd'hui, l'étape juste au-dessus du niveau actuel. Assez exigeante pour faire progresser, assez proche pour être atteinte cette saison.",": from today's diagnosis, the step just above the current level. Demanding enough to make progress, close enough to be reached this season."],
+["Progresser, c'est accepter de","Progressing means accepting to"],
+["bousculer ce qui fonctionne déjà","shake up what already works"],
+["pour construire mieux. Cela peut demander de se transformer, de prendre du temps et d'accepter une part de","in order to build better. It may require changing, taking time and accepting a degree of"],
+["risque","risk"],
+["Quel horizon fixer ?","What time horizon should be set?"],
+["Quelle ambition générale pour cet horizon ?","What overall ambition for this horizon?"],
+["Cette ambition est-elle partagée par toutes les parties ?","Is this ambition shared by all parties?"],
+["Un horizon et une ambition générale, sur lesquels toutes les parties sont alignées.","A horizon and an overall ambition on which all parties agree."],
+["Prochains championnats du monde","Next World Championships"],
+["Prochains Jeux olympiques — obligatoire","Next Olympic Games — mandatory"],
+["Année","Year"],["Compétition","Competition"],["Objectif","Goal"],["Objectif *","Goal *"],
+["— choisir —","— choose —"],["— choisir l'année —","— choose the year —"],
+["Multi-médaillé","Multiple medallist"],["Titre","Title"],["Podium","Podium"],["Finale / top 8","Final / top 8"],["Top 16","Top 16"],["Sélection","Selection"],
+["Individuel ou relais","Individual or relay"],["Individuel","Individual"],["Relais","Relay"],["Individuel et relais","Individual and relay"],
+["Épreuve(s) visée(s)","Target event(s)"],
+["+ Ajouter une ambition à plus long terme","+ Add a longer-term ambition"],["+ Ajouter une ambition","+ Add an ambition"],
+["Supprimer","Delete"],
+["Championnats du monde","World Championships"],["Jeux olympiques","Olympic Games"],
+["Championnats d'Europe juniors","European Junior Championships"],["Championnats du monde juniors","World Junior Championships"],
+["Championnats d'Europe U23","European U23 Championships"],["Jeux mondiaux universitaires","World University Games"],
+["Championnats d'Europe","European Championships"],["Championnats de France Élite","French Elite Championships"],
+["Championnats de France juniors (18 ans et moins)","French Junior Championships (18 and under)"],
+// --- Épreuves (affichage)
+["5km","5km"],["10km","10km"],["4x1500m","4x1500m"],["Knock-out (KO)","Knockout (KO)"],
+["Solo technique","Solo Technical"],["Solo libre","Solo Free"],["Duo technique","Duet Technical"],["Duo libre","Duet Free"],
+["Duo mixte technique","Mixed Duet Technical"],["Duo libre mixte","Mixed Duet Free"],
+["Par équipes libre","Team Free"],["Par équipes technique","Team Technical"],["Par équipes acrobatique","Team Acrobatic"],
+["Tremplin 1m","1m Springboard"],["Tremplin 3m","3m Springboard"],["Plateforme 10m","10m Platform"],
+["Synchro tremplin 3m","Synchronised 3m Springboard"],["Synchro plateforme 10m","Synchronised 10m Platform"],
+["Synchro plateforme 10m mixte","Mixed Synchronised 10m Platform"],["Synchro 3m mixte","Mixed Synchronised 3m Springboard"],
+["Niveau en bassin","Pool level"],
+// --- Bilan de la compétition de référence
+["Qu'est-ce qui sépare l'athlète des meilleurs ?","What separates the athlete from the best?"],
+["Quels points forts et quels axes d'amélioration l'analyse de la performance permet-elle de détecter ?","What strengths and improvements does the performance analysis reveal?"],
+["Quel indicateur (chiffré, qualitatif, etc.) l'explique ?","Which indicator (numerical, qualitative, etc.) explains it?"],
+["Qu'est-ce que l'analyse chiffrée ne dit pas de la performance : que manque-t-il, quels éléments de contexte ajouter ?","What does the numerical analysis not say about the performance: what is missing, what context should be added?"],
+["Des indicateurs d'analyse précis","Precise analysis indicators"],
+["Un bilan sincère sur la saison écoulée et les performances réalisées lors de la compétition de référence","An honest review of the past season and of the performances at the reference competition"],
+["Une prise en compte de tous les paramètres ayant influencé cette performance","Taking into account all the factors that influenced this performance"],
+["Les axes d'amélioration formalisés avec les clés d'analyse qui ont servi à les définir et les indicateurs permettant de les objectiver","Improvements written down, with the analysis keys used to define them and the indicators that make them objective"],
+["Satisfaction globale :","Overall satisfaction:"],
+["Très insatisfait","Very dissatisfied"],["Très satisfait","Very satisfied"],
+["Bilan qualitatif de la compétition","Qualitative review of the competition"],
+["Ce qui s'est bien passé, ce qui a bien fonctionné","What went well, what worked"],
+["Ce qui peut être amélioré","What can be improved"],
+["Axes d'amélioration globaux","Overall improvements"],
+["Axes communs à toutes les épreuves. Les axes propres à une épreuve se saisissent en bas du bilan de l'épreuve.","Improvements common to all events. Event-specific improvements are entered at the bottom of that event's review."],
+["Ce que j'ai observé","What I observed"],
+["Indicateurs : pourquoi choisir cet axe","Indicators: why choose this improvement"],
+["Chiffré (temps, distance, note…), échelle de 1 à 5 évaluée par l'entraîneur, ou descriptif. Le niveau requis se fixe dans l'analyse conjointe.","Numerical (time, distance, score…), 1-to-5 scale rated by the coach, or descriptive. The required level is set in the performance analysis."],
+["Indicateur","Indicator"],["Type","Type"],["Unité","Unit"],["Unité (libre)","Unit (free text)"],["Valeur actuelle","Current value"],
+["Chiffré","Numerical"],["Échelle 1 à 5","Scale 1 to 5"],["Descriptif","Descriptive"],
+["1 · très insuffisant","1 · very poor"],["2 · insuffisant","2 · poor"],["3 · moyen","3 · average"],["4 · bon","4 · good"],["5 · très bon","5 · very good"],
+["+ Indicateur","+ Indicator"],["Retirer","Remove"],
+["+ Ajouter un axe d'amélioration global","+ Add an overall improvement"],
+["+ Ajouter un axe d'amélioration pour cette épreuve","+ Add an improvement for this event"],
+["Épreuve visée, sans résultat à la compétition de référence.","Target event, no result at the reference competition."],
+["Compétition de référence de la saison","Reference competition of the season"],
+["comparée à","compared with"],["Référence","Reference"],["Référence mondiale","World reference"],
+["Pour information (hors référence)","For information (not part of the reference)"],
+["Provenance des données","Data sources"],["Exemple sans données","Example without data"],
+["Les données réelles viennent de Supabase (questionnaire pré-rempli généré par le dashboard).","Real data comes from Supabase (pre-filled questionnaire generated by the dashboard)."],
+["Exemple sans données : la page 2 est remplie à partir de Supabase dans le questionnaire pré-rempli généré par le dashboard.","Example without data: page 2 is filled from Supabase in the pre-filled questionnaire generated by the dashboard."],
+["Compétition de référence (exemple)","Reference competition (example)"],["Référence (exemple)","Reference (example)"],["exemple","example"],
+["Collectif","Team"],
+// exemples (placeholders) — le préfixe « ex. » est traité par règle
+["sommeil écourté pendant la compétition, récupération insuffisante entre les séries et les finales…","shortened sleep during the competition, insufficient recovery between heats and finals…"],
+["Durée de sommeil par nuit pendant la compétition","Sleep duration per night during the competition"],
+["sur la 2e longueur, la coulée de virage est plus courte que celle des meilleurs…","on the 2nd length, the underwater phase after the turn is shorter than the best swimmers'…"],
+["Coulée après le virage (m)","Underwater distance after the turn (m)"],
+["ravitaillement mal toléré en course, hydratation insuffisante par forte chaleur…","feeding poorly tolerated during the race, insufficient hydration in high heat…"],
+["Perte de poids pendant la course (hydratation)","Weight loss during the race (hydration)"],
+["perte de nombreuses places dans le dernier tour…","losing many places in the last lap…"],
+["Écart au leader au tour 7.5","Gap to the leader at lap 7.5"],
+["fatigue accumulée sur les jours de compétition, temps de récupération réduit entre deux passages…","fatigue built up over the competition days, reduced recovery time between two routines…"],
+["Temps de récupération active entre deux passages","Active recovery time between two routines"],
+["davantage d'erreurs de synchronisation que le top 3 en duo technique…","more synchronisation errors than the top 3 in duet technical…"],
+["Moyenne des juges, éléments du duo libre","Judges' average, duet free elements"],
+["longue attente entre les plongeons mal gérée, décalage horaire qui perturbe la préparation…","long waits between dives poorly managed, jet lag disrupting preparation…"],
+["Délai d'adaptation au décalage horaire","Time to adapt to jet lag"],
+["jours","days"],
+["notes plus basses que le podium sur les mêmes plongeons…","lower scores than the podium on the same dives…"],
+["Points obtenus sur le 407C","Points scored on the 407C"],
+["récupération insuffisante entre deux matchs rapprochés, repas mal adaptés aux horaires des matchs…","insufficient recovery between closely spaced matches, meals poorly suited to match times…"],
+["Durée de sommeil entre deux matchs","Sleep duration between two matches"],
+["conversion en supériorité numérique nettement inférieure à celle de la meilleure équipe…","power-play conversion clearly lower than the best team's…"],
+["Compréhension tactique (évaluation entraîneur)","Tactical understanding (coach's rating)"],
+["Souplesse des épaules","Shoulder flexibility"],["raideur en fin de mouvement","stiffness at the end of the movement"],
+["amplitude complète, sans compensation","full range of motion, without compensation"],
+// water-polo (données fictives du prototype)
+["Données fictives — exemple de présentation, aucune donnée réelle","Fictitious data — presentation example, no real data"],
+["Données fictives","Fictitious data"],
+["Exemple de présentation : aucune donnée réelle. Référence collective = meilleure équipe de la compétition ; référence individuelle en attente.","Presentation example: no real data. Team reference = best team of the competition; individual reference pending."],
+["Tournoi de référence (fictif)","Reference tournament (fictitious)"],["tournoi de référence (fictif)","reference tournament (fictitious)"],["Compétition mondiale (fictive)","World competition (fictitious)"],
+["Tournoi","Tournament"],["Tournoi (exemple fictif)","Tournament (fictitious example)"],
+["Référence : la meilleure équipe (Équipe B)","Reference: the best team (Team B)"],
+["1. Résultat","1. Result"],["Résultat","Result"],
+["Équipe","Team"],["Place","Place"],["Différence de buts","Goal difference"],
+["Équipe A (équipe de l'athlète)","Team A (athlete's team)"],["Équipe A","Team A"],["Équipe B","Team B"],
+["Compétition de la saison","Competition of the season"],["Compétition mondiale","World competition"],
+["Référence collective : la meilleure équipe de la compétition mondiale de référence.","Team reference: the best team of the reference world competition."],
+["2. Statistiques collectives par match","2. Team statistics per match"],
+["Meilleure équipe","Best team"],["Écart","Gap"],
+["Buts marqués","Goals scored"],["Buts encaissés","Goals conceded"],["Réussite au tir","Shooting success"],
+["Conversion en supériorité numérique","Power-play conversion"],["Infériorités numériques défendues","Penalty kills (man-down defended)"],
+["Buts en contre-attaque","Counter-attack goals"],["Pertes de balle","Turnovers"],["Sprints gagnés","Sprints won"],["Arrêts du gardien","Goalkeeper saves"],
+["Moyennes par match. Écart = équipe − meilleure équipe ; vert = favorable, rouge = défavorable.","Averages per match. Gap = team − best team; green = favourable, red = unfavourable."],
+["Statistiques individuelles (ailier)","Individual statistics (wing)"],
+["Joueur","Player"],["Référence au poste","Positional reference"],["Minutes jouées par match","Minutes played per match"],
+["Buts / tirs par match","Goals / shots per match"],["Buts en supériorité numérique","Power-play goals"],
+["Réussite au tir en supériorité","Power-play shooting success"],["Exclusions provoquées","Exclusions drawn"],["Exclusions subies","Exclusions committed"],
+["en attente","pending"],
+["Moyennes par match. Le choix de la référence individuelle est en attente.","Averages per match. The choice of individual reference is pending."],
+// --- Analyse
+["Analyse menée ensemble par l'entraîneur et l'athlète.","Analysis carried out jointly by the coach and the athlete."],
+["Épreuves individuelles — analyse menée par l'entraîneur et l'athlète.","Individual events — analysis carried out by the coach and the athlete."],
+["Reprend les axes d'amélioration identifiés dans le bilan (globaux et par épreuve) : ils se saisissent et se modifient dans le bilan.","Takes up the improvements identified in the review (overall and per event): they are entered and edited in the review."],
+["Pour chaque axe : la dimension, le niveau requis sur chaque indicateur, l'objectif de progression, l'indicateur de progrès et la difficulté.","For each improvement: the dimension, the required level for each indicator, the goal, the indicator and the difficulty."],
+["La priorisation se fait dans le plan d'action.","Prioritisation is done in the action plan."],
+["Ils sont repris tels quels dans le projet individuel de chaque athlète.","They are carried over as they are into each athlete's individual project."],
+["À quelle dimension de la performance se rapporte cet axe d'amélioration ?","Which dimension of performance does this improvement relate to?"],
+["Quel est l'écart, sur cet indicateur, entre ce qui doit être obtenu et le niveau actuel ?","On this indicator, what is the gap between what must be achieved and the current level?"],
+["Quelle est la difficulté de l'objectif ?","How difficult is the goal?"],
+["La progression attendue sur des objectifs de compétences, qui tiennent compte du temps nécessaire pour se transformer : le résultat en émergera.","The expected progression on skill goals, which take into account the time needed to change: the result will follow from it."],
+["Pour chaque action, un indicateur de progrès : ce qui montrera que l'athlète a changé.","For each action, an indicator: what will show that the athlete has changed."],
+["L'identification de la difficulté de l'objectif","Identifying how difficult the goal is"],
+["Objectifs de progression","Goals"],["Objectif de progression","Goal"],["Objectifs de progression — collectif","Goals — team"],["Objectifs de progression — épreuves individuelles","Goals — individual events"],
+["Toutes épreuves / communs","All events / common"],["Toutes épreuves","All events"],
+["Toutes épreuves et axes d'amélioration communs","All events and common improvements"],
+["Orange : rien de rempli pour cette épreuve. Vert : au moins un axe d'amélioration renseigné.","Orange: nothing filled in for this event. Green: at least one improvement filled in."],
+["Orange : rien de rempli pour cette épreuve. Vert : au moins une action renseignée.","Orange: nothing filled in for this event. Green: at least one action filled in."],
+["Aucun axe d'amélioration global.","No overall improvement."],["Aucun axe d'amélioration pour cette épreuve.","No improvement for this event."],["Aucun axe d'amélioration pour l'instant.","No improvement yet."],
+["non renseigné dans le bilan","not filled in in the review"],
+["1. Dimension de la performance concernée","1. Dimension of performance concerned"],
+["2. Écart entre le niveau actuel et ce qui doit être obtenu","2. Gap between the current level and what must be achieved"],
+["Indicateurs saisis dans le bilan (à modifier dans le bilan) ; indiquer pour chacun le niveau requis pour l'objectif.","Indicators entered in the review (to be edited in the review); give the required level for the goal for each."],
+["Aucun indicateur saisi dans le bilan pour cet axe d'amélioration.","No indicator entered in the review for this improvement."],
+["Niveau requis pour l'objectif","Required level for the goal"],["Niveau requis","Required level"],
+["qualitatif","qualitative"],
+["3. Objectif de progression","3. Goal"],
+["Ce que l'on cherche à faire progresser cette saison, de la valeur actuelle vers le niveau requis","What we want to improve this season, from the current value towards the required level"],
+["4. Indicateur de progrès : ce qui montrera que l'athlète a changé","4. Indicator: what will show that the athlete has changed"],
+["Indicateur suivi","Indicator tracked"],
+["— choisir parmi les indicateurs de l'axe d'amélioration —","— choose from the indicators of the improvement —"],
+["— choisir parmi les indicateurs de mon rôle —","— choose from the indicators of my role —"],
+["Valeur visée","Target value"],["Écart à combler","Gap to close"],["Date de vérification","Check date"],
+["5. Difficulté de l'objectif : cet écart, pour cette saison, est…","5. Difficulty of the goal: for this season, this gap is…"],
+["À portée","Within reach"],["Exigeant mais atteignable","Demanding but achievable"],["Hors de portée cette saison","Out of reach this season"],
+["← Ajouter un axe d'amélioration dans le bilan","← Add an improvement in the review"],
+["Dimension Physique","Physical dimension"],["Dimension Mentale","Mental dimension"],["Tactique","Tactics"],["Stratégique","Strategy"],
+["Technique","Technique"],["Acrobatie","Acrobatics"],["Exécution","Execution"],["Dimension Artistique","Artistic dimension"],
+["Dimension Collective","Team dimension"],["Nutrition","Nutrition"],["Récupération","Recovery"],
+["Gestion des conditions de compétition","Managing competition conditions"],["Gestion des conditions de la course","Managing race conditions"],
+["Gestion de l'environnement personnel","Managing the personal environment"],
+// --- Mon rôle, plan d'action
+["Une action par axe d'amélioration, à partir des objectifs de progression fixés dans l'analyse : comment, avec qui, quand.","One action per improvement, based on the goals set in the analysis: how, with whom, when."],
+["C'est ici que l'on arbitre : une action au service du collectif peut être modifiée, ou écartée comme « pas prioritaire ».","This is where decisions are made: an action serving the team can be modified, or set aside as “not a priority”."],
+["Pour chaque action, un statut : prioritaire (avec un rang sur l'ensemble du projet), à mener, déjà traité ailleurs, ou pas prioritaire (à justifier).","For each action, a status: priority (with a rank across the whole project), to be carried out, already dealt with elsewhere, or not a priority (to be justified)."],
+["Rien n'est obligatoire.","Nothing is mandatory."],
+["Pour chaque axe d'amélioration : mon rôle (ce que l'axe d'amélioration demande à l'athlète, mesuré par au moins un indicateur individuel), puis l'action associée.","For each improvement: my role (what the improvement requires of the athlete, measured by at least one individual indicator), then the related action."],
+["L'arbitrage (rang, pas prioritaire) se fait dans le plan d'action, avec les actions individuelles.","Decisions (rank, not a priority) are made in the action plan, together with the individual actions."],
+["Partie 2 — à remplir individuellement par l'athlète et son entraîneur, à partir des axes d'amélioration collectifs.","Part 2 — to be completed individually by the athlete and their coach, based on the team improvements."],
+["Quel sera le rôle de chacun dans la mise en œuvre des actions ?","What will each person's role be in carrying out the actions?"],
+["Quelles actions traiter en priorité, et lesquelles peuvent attendre ?","Which actions should be dealt with first, and which can wait?"],
+["Quel est le prochain pas, directement accessible depuis le diagnostic ?","What is the next step, directly reachable from the diagnosis?"],
+["Quelle compétence chaque action vise-t-elle à construire, et en combien de temps ?","Which skill does each action aim to build, and how long will it take?"],
+["Une hiérarchie des actions","A ranking of the actions"],
+[": toutes les compétences ne peuvent pas être travaillées en même temps.",": not all skills can be worked on at the same time."],
+["Le prochain pas en ligne de mire","The next step in sight"],
+[": l'étape directement accessible, parce que située à un niveau de difficulté optimal.",": the directly reachable step, because it sits at an optimal level of difficulty."],
+["Une vision claire de qui fait quoi","A clear view of who does what"],
+["et des ressources nécessaires à chaque action","and of the resources needed for each action"],
+["Quelle est la contribution de l'athlète à cet objectif : que doit-il mieux faire, lui ?","What is the athlete's contribution to this goal: what do they personally need to do better?"],
+["La contribution claire de l'athlète au projet, ce qu'il doit faire pour permettre au collectif de progresser","The athlete's clear contribution to the project, what they must do to help the team progress"],
+["Des objectifs clairs et mesurables","Clear, measurable goals"],
+["Actions","Actions"],["Mon rôle et les actions associées","My role and the related actions"],["Mon rôle","My role"],
+["Ce que cet axe d'amélioration demande à l'athlète","What this improvement requires of the athlete"],
+["Indicateurs individuels (au moins un, mesurable sur l'athlète seul)","Individual indicators (at least one, measurable on the athlete alone)"],
+["Indicateur individuel","Individual indicator"],["+ Indicateur individuel","+ Individual indicator"],
+["Aucun indicateur individuel renseigné pour cet axe d'amélioration.","No individual indicator filled in for this improvement."],
+["au service du collectif","serving the team"],
+["Prioritaire","Priority"],["À mener","To be carried out"],["Déjà traité ailleurs","Already dealt with elsewhere"],["Pas prioritaire","Not a priority"],
+["sans texte","no text"],["non renseigné","not filled in"],["non choisi","not chosen"],
+["Arbitrage dans le plan d'action :","Decision in the action plan:"],
+["Où cet axe d'amélioration est-il traité ?","Where is this improvement dealt with?"],
+["dans l'action d'un autre axe d'amélioration, ou en dehors du PPI","in the action of another improvement, or outside the PPI"],
+["Pourquoi cette action n'est-elle pas prioritaire ? (à justifier)","Why is this action not a priority? (to be justified)"],
+["Justification attendue.","Justification expected."],
+["Choisir un statut pour construire l'action, l'écarter, ou la garder pour plus tard.","Choose a status to build the action, set it aside, or keep it for later."],
+["Organisation de l'action","How the action is organised"],["L'action, en une phrase","The action, in one sentence"],
+["Ce qui change par rapport à d'habitude…","What changes compared with usual…"],
+["… dans l'organisation","… in the organisation"],["… dans ce que fait l'athlète","… in what the athlete does"],
+["… dans ce que fait l'entraîneur","… in what the coach does"],["… dans ce que fait la Fédération","… in what the Federation does"],
+["Qui d'autre intervient, et pour quoi","Who else is involved, and for what"],["Ce qui manque aujourd'hui","What is missing today"],
+["Quand (période)","When (period)"],["Indicateur de progrès","Indicator"],
+["(fixé dans l'analyse)","(set in the analysis)"],
+["Priorisation des actions","Prioritisation of actions"],
+["Ordre de priorité sur l'ensemble du projet. ▲ ▼ pour changer le rang. Le statut permet d'arbitrer : une action peut être modifiée (bouton « Modifier »), ou écartée comme « pas prioritaire », avec une justification.","Order of priority across the whole project. ▲ ▼ to change the rank. The status is used to decide: an action can be modified (“Edit” button), or set aside as “not a priority”, with a justification."],
+["Ordre de priorité sur l'ensemble du projet : actions au service du collectif (reprises de « Mon rôle ») et actions individuelles. ▲ ▼ pour changer le rang. Le statut permet d'arbitrer : une action peut être modifiée (bouton « Modifier »), ou écartée comme « pas prioritaire », avec une justification.","Order of priority across the whole project: actions serving the team (taken from “My role”) and individual actions. ▲ ▼ to change the rank. The status is used to decide: an action can be modified (“Edit” button), or set aside as “not a priority”, with a justification."],
+["Prioritaires, dans l'ordre","Priorities, in order"],["À mener, sans rang","To be carried out, unranked"],
+["À arbitrer","To be decided"],["— à arbitrer —","— to be decided —"],["Écartées","Set aside"],["action à définir","action to be defined"],
+["Pourquoi pas prioritaire ? (à justifier)","Why not a priority? (to be justified)"],["Où est-ce traité ?","Where is it dealt with?"],
+["Monter","Move up"],["Descendre","Move down"],["Modifier","Edit"],
+["Aucun axe d'amélioration pour cet onglet.","No improvement for this tab."],
+// exemples d'actions (après « Ex. : »)
+["Améliorer la sortie de virage.","Improve the turn exit."],["Un bloc virages filmé chaque mardi.","A filmed turns block every Tuesday."],
+["Revoit sa vidéo après chaque bloc.","Reviews their video after each block."],["Mesure les coulées sur vidéo chaque semaine.","Measures underwater distances on video every week."],
+["Met à disposition l'analyse vidéo Espadon.","Provides Espadon video analysis."],
+["Préparateur physique : gainage 2 fois par semaine. Maison régionale de la performance.","Strength and conditioning coach: core work twice a week. Regional performance centre."],
+["Caméra sous-marine, créneau de bassin en plus.","Underwater camera, extra pool time."],["De septembre à décembre.","From September to December."],
+["Mieux se placer dans le peloton.","Position better in the pack."],["Une séance en groupe serré en eau libre chaque mois.","One tight-pack open water session every month."],
+["Note après chaque course sa place aux moments clés.","After each race, notes their position at key moments."],
+["Relève les écarts tour par tour sur chaque course.","Records the lap-by-lap gaps in every race."],
+["Organise un stage en eau libre avec l'équipe de France.","Organises an open water camp with the French team."],
+["Nutritionniste : plan de ravitaillement. Maison régionale de la performance.","Nutritionist: feeding plan. Regional performance centre."],
+["Accès à un plan d'eau, bateau d'accompagnement.","Access to open water, support boat."],["De janvier à juin.","From January to June."],
+["Gagner en hauteur sur les poussées.","Gain height on boosts."],["Un bloc hybrides filmé à chaque séance.","A filmed hybrids block at every session."],
+["S'auto-note sur vidéo après chaque séance.","Self-rates on video after each session."],["Note chaque hybride avec la grille des juges.","Scores each hybrid with the judges' grid."],
+["Organise une notation blanche par un juge.","Organises a mock scoring by a judge."],
+["Préparateur physique : travail de jambes (rétropédalage). Maison régionale de la performance.","Strength and conditioning coach: leg work (eggbeater). Regional performance centre."],
+["Créneau en bassin profond.","Deep-pool time slot."],["D'octobre à mars.","From October to March."],
+["Fiabiliser l'entrée dans l'eau.","Make the entry into the water more consistent."],["Des séries d'entrées en fin de séance.","Sets of entries at the end of sessions."],
+["Revoit chaque plongeon en vidéo différée.","Reviews each dive on delayed video."],["Compare les plongeons à ceux du podium mondial.","Compares dives with those of the world podium."],
+["Finance un stage avec un juge international.","Funds a camp with an international judge."],
+["Préparateur mental : routine avant le plongeon. Maison régionale de la performance.","Mental coach: pre-dive routine. Regional performance centre."],
+["Vidéo en différé au bord du bassin, salle de préparation à sec.","Delayed video at the poolside, dryland training room."],["Toute la saison.","The whole season."],
+["Améliorer la réussite au tir en supériorité.","Improve power-play shooting success."],
+["Un bloc de supériorité numérique filmé à chaque séance.","A filmed power-play block at every session."],
+["Tire depuis le poste 1 sous pression en fin de séance.","Shoots from position 1 under pressure at the end of sessions."],
+["Compte les tirs et la réussite par poste chaque semaine.","Counts shots and success by position every week."],
+["Organise un stage avec opposition internationale.","Organises a camp with international opposition."],
+["Analyste vidéo : découpe des supériorités de chaque match. Maison régionale de la performance.","Video analyst: clips of every power play in each match. Regional performance centre."],
+["Temps de bassin en plus, opposition de niveau.","Extra pool time, high-level opposition."],
+["fiabiliser mon exécution sur le 407C pour ne pas pénaliser le duo","make my execution on the 407C more consistent so as not to penalise the pair"],
+["Exécution sur le 407C (note des juges)","Execution on the 407C (judges' score)"],
+["tenir le tempo commun sur les D-TRE et les transitions","keep the shared tempo on the D-TREs and transitions"],
+["Note moyenne des D-TRE","Average D-TRE score"],
+["réussite au tir depuis le poste 1 en supériorité numérique","shooting success from position 1 in power play"],
+// --- Calendrier
+["Planning de compétition : pour chaque compétition, les épreuves et le résultat attendu ; pour une compétition de développement, les objectifs de progrès.","Competition schedule: for each competition, the events and the expected result; for a development competition, the progress goals."],
+["Quelles sont les compétitions incontournables (sélection, expérience, etc.) ?","Which competitions are essential (selection, experience, etc.)?"],
+["Pourquoi ajouter cette compétition au calendrier ?","Why add this competition to the calendar?"],
+["Un calendrier cohérent avec le plan d'action, qui permet de valider des compétences ou de les mettre à l'épreuve de la compétition.","A calendar consistent with the action plan, which makes it possible to validate skills or test them in competition."],
+["Performance visée cette saison","Target performance this season"],["Compétition de référence","Reference competition"],
+["Date de début","Start date"],["Date de fin","End date"],
+["Dates de la discipline aux Championnats du monde de Budapest 2027 (calendrier officiel World Aquatics).","Dates of the discipline at the 2027 Budapest World Championships (official World Aquatics schedule)."],
+["Double projet : eau libre du 3 au 8 juillet, natation course du 10 au 18 juillet 2027 (calendrier officiel World Aquatics).","Dual project: open water from 3 to 8 July, swimming from 10 to 18 July 2027 (official World Aquatics schedule)."],
+["Épreuve","Event"],["-- Épreuve --","-- Event --"],
+["Temps visé","Target time"],["Points visés","Target points"],["Classement visé","Target ranking"],
+["Temps (facultatif)","Time (optional)"],["Points (facultatif)","Points (optional)"],["Classement (facultatif)","Ranking (optional)"],["Classement","Ranking"],
+["Points","Points"],["Temps","Time"],["+ Épreuve","+ Event"],["Compétitions","Competitions"],["Aucune compétition.","No competitions."],
+["Début","Start"],["Fin","End"],["Objectif de résultats","Results goal"],["Objectif de développement","Development goal"],
+["Objectifs et attendus de progrès","Progress goals and expectations"],
+["Ce que l'on veut tester, travailler ou observer sur cette compétition, et comment on saura que ça a progressé","What we want to test, work on or observe at this competition, and how we will know it has improved"],
+["+ Ajouter une compétition","+ Add a competition"],
+["Format MM:SS.CC (ex. 00:49.40)","Format MM:SS.CC (e.g. 00:49.40)"],["Format MM:SS.CC (ex. 15:02.40)","Format MM:SS.CC (e.g. 15:02.40)"],
+["Format requis : MM:SS.CC (ex. 00:49.40)","Required format: MM:SS.CC (e.g. 00:49.40)"],
+["Pas de temps visé en eau libre","No target time in open water"],
+// --- Engagement
+["Chaque partie (athlète, entraîneur, Fédération) formalise ce à quoi elle s'engage pour mettre en œuvre le plan d'action. Les engagements déjà inscrits dans les actions sont repris automatiquement ; il reste à les compléter si besoin, puis à les signer.","Each party (athlete, coach, Federation) sets out what it commits to in order to carry out the action plan. Commitments already written in the actions are carried over automatically; they only need to be completed if necessary, then signed."],
+["Charte d'Engagement Mutuel","Mutual Commitment Charter"],
+["Ce questionnaire constitue un engagement mutuel entre le nageur, son entraîneur et la Fédération Française de Natation. Chaque partie s'engage à respecter les objectifs et moyens définis dans ce document.","This questionnaire is a mutual commitment between the swimmer, their coach and the French Swimming Federation. Each party undertakes to respect the goals and means set out in this document."],
+["Engagement de l'Entraîneur","Coach's commitment"],["Engagement du Nageur","Swimmer's commitment"],["Engagement de la Fédération","Federation's commitment"],
+["Repris du plan d'action","Taken from the action plan"],["Rien de renseigné dans les actions pour l'instant.","Nothing filled in in the actions yet."],
+["Action","Action"],
+["Commentaires de l'entraîneur sur l'engagement...","Coach's comments on the commitment..."],["Commentaires du nageur sur l'engagement...","Swimmer's comments on the commitment..."],
+["Commentaires de la Fédération sur l'engagement...","Federation's comments on the commitment..."],
+["Nom de l'entraîneur","Coach's name"],["Nom du nageur","Swimmer's name"],["Nom du représentant FFN","FFN representative's name"],
+// --- Administratif
+["Pré-rempli depuis la base (fiche précédente) ; à vérifier.","Pre-filled from the database (previous form); to be checked."],
+["Vérifier et corriger les informations pré-remplies : structure et entraîneur d'entraînement, structure et entraîneur de référence en France si l'athlète s'entraîne à l'étranger, staff complémentaire et coordonnées.","Check and correct the pre-filled information: training centre and coach, reference centre and coach in France if the athlete trains abroad, additional staff and contact details."],
+["Entraînement","Training"],["Structure d'entraînement","Training centre"],["Entraîneur","Coach"],
+["L'athlète s'entraîne à l'étranger","The athlete trains abroad"],
+["Structure de référence en France","Reference centre in France"],["Entraîneur de référence en France","Reference coach in France"],
+["Staff complémentaire","Additional staff"],["Préparateur physique, kiné, préparateur mental…","Strength and conditioning coach, physio, mental coach…"],
+["Renseignements administratifs","Administrative details"],["N° de licence","Licence no."],["Nom","Last name"],["Prénom","First name"],
+["Date de naissance","Date of birth"],["Genre","Gender"],["Femme","Female"],["Homme","Male"],["Club","Club"],
+["E-mail","Email"],["Téléphone","Phone"],["E-mail de l'entraîneur","Coach's email"],["Téléphone de l'entraîneur","Coach's phone"],
+// --- Bilan PDF (page) et messages
+["Document de référence en 2 pages : de l'analyse au plan d'action. Le bouton ouvre directement l'impression en PDF.","2-page reference document: from analysis to action plan. The button opens PDF printing directly."],
+["Relire le bilan avant de le télécharger. Ce document de 2 pages, de l'analyse au plan d'action, est la référence partagée du projet pour la saison : il est transmis à toutes les parties.","Read the review before downloading it. This 2-page document, from analysis to action plan, is the project's shared reference for the season: it is sent to all parties."],
+["Télécharger le bilan PDF","Download the PDF review"],["Télécharger la frise athlète (PDF)","Download the athlete timeline (PDF)"],
+["Télécharger la frise entraîneur en anglais (PDF)","Download the coach timeline in English (PDF)"],
+["Envoyer la fiche à la FFN","Send the form to the FFN"],
+["Envoyer cette fiche à la FFN ?\n\nUne nouvelle version est créée à chaque envoi ; les envois précédents sont conservés.","Send this form to the FFN?\n\nA new version is created each time it is sent; previous submissions are kept."],
+["Envoi…","Sending…"],["Fiche envoyée à la FFN.","Form sent to the FFN."],
+["Le navigateur a bloqué l'ouverture de la fenêtre. Autorisez les fenêtres pour ce fichier.","The browser blocked the window from opening. Allow pop-ups for this file."],
+["Le navigateur a bloqué l'ouverture de la fenêtre. Autorisez les fenêtres pour ce fichier, ou utilisez Ctrl+P / Cmd+P.","The browser blocked the window from opening. Allow pop-ups for this file, or use Ctrl+P / Cmd+P."],
+["Objectifs et plan d'action de la saison écoulée : pour chacun, ce qui a été réalisé.","Goals and action plan of the past season: for each, what was achieved."],
+["Réalisé ?","Achieved?"],["Commentaire","Comment"],["Atteint","Achieved"],["Partiellement atteint","Partly achieved"],["Non atteint","Not achieved"],
+// --- Frise entraîneur
+["Projet de Performance","Performance Project"],["Saison 2026-2027","Season 2026-2027"],["Ambition","Ambition"],
+["objectif à préciser","goal to be specified"],["Calendrier jusqu'à la compétition de référence","Calendar up to the reference competition"],
+["Le fil du plan d'action : actions prioritaires, dans l'ordre","The action plan thread: priority actions, in order"],
+["Aucune action prioritaire pour l'instant.","No priority action yet."],
+["Objectif de résultats ·","Results goal ·"],["Objectif de développement ·","Development goal ·"],
+["Vérification d'une action prioritaire","Check of a priority action"],
+["FFN · DTN · Projet de Performance","FFN · Technical Director · Performance Project"],
+["Ce que fait l'athlète, concrètement","What the athlete does, in practice"],["À préciser","To be specified"],
+["Rôle dans le collectif","Role in the team"],["Déroulé de l'action","How the action unfolds"],["Action à formuler","Action to be worded"],["Quand","When"],
+// --- Page 2 : intitulés techniques (gen_analyse_v3.py)
+["Nageur","Swimmer"],["Place dans sa course","Place in their race"],["Temps (s)","Time (s)"],
+["Écart au 1er performer","Gap to 1st performer"],["Écart au 3e performer","Gap to 3rd performer"],["Écart au 1er","Gap to 1st"],["Écart au 3e","Gap to 3rd"],
+["Écart au vainqueur","Gap to the winner"],["Écart au vainqueur de sa compétition","Gap to the winner of their competition"],
+["Podium juniors non fourni pour cette épreuve.","Junior podium not provided for this event."],
+["Référence : les 3 meilleurs performers des saisons 2025 et 2026 dans la base Espadon (meilleur temps de chaque nageur, bassin de 50 m).","Reference: the top 3 performers of the 2025 and 2026 seasons in the Espadon database (each swimmer's best time, 50 m pool)."],
+["2. Course (0-50 m)","2. Race (0-50 m)"],["Réaction (s)","Reaction (s)"],["Réaction","Reaction"],
+["Fréquence (c/min)","Stroke rate (c/min)"],["Fréquence","Stroke rate"],["Coups de bras","Arm strokes"],
+["DPC (m/cycle)","DPS (m/cycle)"],["Distance par cycle","Distance per cycle"],
+["Entre parenthèses : écart de l'athlète au nageur de la colonne (+ = athlète plus lent).","In brackets: athlete's gap to the swimmer in the column (+ = athlete slower)."],
+["2. Passages par 50 m","2. 50 m splits"],["Segment","Segment"],
+["Passage cumulé ; entre parenthèses, écart de l'athlète au nageur de la colonne (+ = athlète plus lent).","Cumulative split; in brackets, athlete's gap to the swimmer in the column (+ = athlete slower)."],
+["Temps par 50 m","Time per 50 m"],["Temps segment","Segment time"],
+["Temps de chaque 50 m : plus haut = plus lent.","Time of each 50 m: higher = slower."],
+["Cycles de bras par minute.","Arm cycles per minute."],
+["Distance parcourue par cycle de bras : plus haut = plus ample.","Distance covered per arm cycle: higher = longer stroke."],
+["3. Phases, longueur par longueur","3. Phases, length by length"],["3. Phases — moyennes sur les virages","3. Phases — averages over the turns"],
+["Moyennes sur les virages","Averages over the turns"],["Phase","Phase"],
+["Coulée de départ","Start underwater"],["Sortie de virage","Turn out"],["Coulée de virage","Turn underwater"],["Arrivée","Finish"],
+["Temps en secondes, coulées en mètres.","Times in seconds, underwater distances in metres."],
+["Valeur à droite du titre = écart de l'athlète au meilleur des performers de référence.","Value to the right of the title = athlete's gap to the best of the reference performers."],
+["Départ réaction comprise.","Start includes reaction time."],
+["2. Analyse de course","2. Race analysis"],
+["Pas d'analyse de course (passages, phases) dans la synthèse pour cette épreuve.","No race analysis (splits, phases) in the summary for this event."],
+["Position tour par tour","Lap-by-lap position"],
+["Position : 1 en haut.","Position: 1 at the top."],["Athlète et 3 premiers de la course.","Athlete and top 3 of the race."],
+["Trait pointillé = passage non publié.","Dotted line = split not published."],
+["Écart au leader, tour par tour","Gap to the leader, lap by lap"],["Passage","Split"],["Écart au leader (s)","Gap to the leader (s)"],
+["Athlète suivi.","Athlete tracked."],["Passage non publié : « non publié ».","Split not published: “not published”."],["non publié","not published"],
+["Niveau en bassin (50 m)","Pool level (50 m)"],
+["Moyenne du top 3 (hors athlète)","Top 3 average (excluding athlete)"],["Écart de l'athlète à la moyenne","Athlete's gap to the average"],
+["Podium juniors en bassin (moyenne, écart de l'athlète)","Junior pool podium (average, athlete's gap)"],
+["Temps des 3 premiers non fournis dans la synthèse.","Times of the top 3 not provided in the summary."],
+["Podium juniors en bassin non fourni.","Junior pool podium not provided."],
+["Référence : podium juniors","Reference: junior podium"],["plus haute compétition juniors de la saison","highest junior competition of the season"],
+["Référence : top 3 des performers 2025-2026","Reference: top 3 performers 2025-2026"],
+["meilleur temps de chaque nageur, base Espadon","each swimmer's best time, Espadon database"],
+["Top 3 des performers — saisons 2025-2026","Top 3 performers — 2025-2026 seasons"],["meilleur temps de chaque nageur","each swimmer's best time"],
+["Référence : top 3 de la course","Reference: top 3 of the race"],["Top 3 à venir","Top 3 to come"],
+["finales","finals"],["finale","final"],["demi-finale","semi-final"],["demi-finales","semi-finals"],["série","heat"],["séries","heats"],
+["bassin de 50 m","50 m pool"],
+["Compétition de référence en eau libre","Open water reference competition"],["Compétition de référence en bassin","Pool reference competition"],
+["Sources","Sources"],["(athlète)","(athlete)"],["Natation course + Eau libre","Swimming + Open water"],["Données d'analyse de la compétition de référence à venir : elles seront ajoutées par la DTN.","Reference competition analysis data to come: it will be added by the Technical Director."],["Globalement, quel est ton niveau de satisfaction sur ton bilan sur la saison écoulée ?","Overall, how satisfied are you with your review of the past season?"],["À venir","To come"],["à venir","to come"],["vainqueur","winner"],["Podium","Podium"]
+].map(([f,e])=>[I18N_N(f),e]));
+const I18N_MOIS={'janvier':'January','février':'February','mars':'March','avril':'April','mai':'May','juin':'June','juillet':'July','août':'August','septembre':'September','octobre':'October','novembre':'November','décembre':'December'};
+const I18N_MO={'janv.':'Jan','févr.':'Feb','mars':'Mar','avr.':'Apr','mai':'May','juin':'Jun','juil.':'Jul','août':'Aug','sept.':'Sep','oct.':'Oct','nov.':'Nov','déc.':'Dec'};
+const I18N_NOM={"le duo":"the duet","le duo synchro":"the synchro pair","l'équipe":"the team"};
+const I18N_ORD=n=>{n=+n;const s=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');return n+s;};
+const I18N_EV={'Libre':'Freestyle','Nage libre':'Freestyle','Dos':'Backstroke','Brasse':'Breaststroke','Papillon':'Butterfly','4 Nages':'Individual Medley'};
+// Règles pour les textes à partie variable (numéros, noms d'épreuves, compétitions, dates…)
+const I18N_RX=[
+ [/^(\d+)\. (.+)$/,(m,n,x)=>{const t=trx(x);return t==null?null:n+'. '+t;}],
+ [/^Méthode : (.+)$/,(m,x)=>'Method: '+tr(x)],
+ [/^Cadrage : (.+)$/,(m,x)=>'Framework: '+tr(x)],
+ [/^(Action — )?[Aa]xe d'amélioration (collectif |individuel )?(\d+)$/,(m,a,k,n)=>{const w=(k==='collectif '?'team improvement ':k==='individuel '?'individual improvement ':'improvement ')+n;return a?'Action — '+w:w.charAt(0).toUpperCase()+w.slice(1);}],
+ [/^Axes d'amélioration — (.+)$/,(m,x)=>'Improvements — '+tr(x)],
+ [/^priorité (\d+)$/,(m,n)=>'priority '+n],[/^Priorité (\d+)$/,(m,n)=>'Priority '+n],[/^Prioritaire (\d+)$/,(m,n)=>'Priority '+n],
+ [/^Mon rôle dans (le duo synchro|le duo|l'équipe)( et plan d'action)?$/,(m,x,p)=>'My role in '+I18N_NOM[x]+(p?' and action plan':'')],
+ [/^Collectif \((.+)\)$/,(m,x)=>'Team ('+(I18N_NOM[x]||x)+')'],
+ [/^Pour un axe collectif, l'indicateur de progrès se choisit dans « (.+) », parmi les indicateurs individuels\.$/,(m,x)=>'For a team improvement, the indicator is chosen in “'+tr(x)+'”, among the individual indicators.'],
+ [/^\(fixé dans « (.+) »\)$/,(m,x)=>'(set in “'+tr(x)+'”)'],
+ [/^Partie 1 — à remplir en séance avec le collectif \(entraîneur et athlètes\)\.$/,()=>'Part 1 — to be completed in a session with the group (coach and athletes).'],
+ [/^Les axes d'amélioration portent sur (le duo synchro|le duo|l'équipe)( \(épreuve synchronisée\))? ; ils sont repris tels quels dans le projet individuel de chaque athlète\.$/,(m,x,e)=>'The improvements concern '+I18N_NOM[x]+(e?' (synchronised event)':'')+'; they are carried over as they are into each athlete\'s individual project.'],
+ [/^Reprend les actions définies dans « (.+) » \(au service du collectif\) et ajoute une action par axe d'amélioration individuel\.$/,(m,x)=>'Takes up the actions defined in “'+tr(x)+'” (serving the team) and adds one action per individual improvement.'],
+ [/^Ajouter d'abord des axes d'amélioration (collectifs )?à l'étape « (.+?) »(?: ou « (.+) »)?\.$/,(m,c,a,b)=>'First add '+(c?'team ':'')+'improvements at the “'+tr(a)+'” step'+(b?' or “'+tr(b)+'”':'')+'.'],
+ [/^Globalement, quel est ton niveau de satisfaction sur ton bilan (?:aux|au|à la|à l') ?(.+) de (.+?) \?$/,(m,c,y)=>'Overall, how satisfied are you with your performance at the '+tr(c)+', '+y+'?'],
+ [/^Rappel du PPI précédent(?: \((.+)\))?$/,(m,d)=>'Reminder of the previous PPI'+(d?' ('+tr(d)+')':'')],
+ [/^Attendu : (.+)$/,(m,x)=>'Expected: '+x],
+ [/^Envoi impossible : (.+)$/s,(m,x)=>'Sending failed: '+x],
+ [/^Questionnaire pré-rempli(?: le (.+?))? · envoi par le bouton de la page « Bilan PDF »$/,(m,d)=>'Pre-filled questionnaire'+(d?' on '+tr(d):'')+' · send with the button on the “PDF review” page'],
+ [/^Bilan de la fiche envoyée(?: le (.+?))? · consultation, pas de nouvel envoi$/,(m,d)=>'Review of the sent form'+(d?' on '+tr(d):'')+' · read only, no new submission'],
+ [/^[Ee]x\. : (.+)$/,(m,x)=>'e.g. '+tr(x)],
+ [/^ex\. (.+)$/,(m,x)=>'e.g. '+tr(x)],
+ [/^([+−±]\d+) niveaux?$/,(m,d)=>d+' level'+(Math.abs(parseInt(d.replace('−','-')))>1?'s':'')],
+ [/^· vérification le (.+)$/,(m,d)=>'· check on '+tr(d)],[/^vérification le (.+)$/,(m,d)=>'check on '+tr(d)],
+ [/^(\d{1,2})(?:er)? (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/,(m,d,mo,y)=>d+' '+I18N_MOIS[mo]+' '+y],
+ [/^(\d{1,2}) et (\d{1,2}) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/,(m,a,b,mo,y)=>a+' and '+b+' '+I18N_MOIS[mo]+' '+y],
+ [/^(\d{1,2}(?:-\d{1,2})?) (janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.)(?: - (\d{1,2}) (janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.))?$/,(m,a,mo,b,mo2)=>a+' '+I18N_MO[mo]+(b?' - '+b+' '+I18N_MO[mo2]:'')],
+ [/^(janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.)$/,(m,mo)=>I18N_MO[mo]],
+ [/^((?:4x)?\d+m) (Libre|Nage libre|Dos|Brasse|Papillon|4 Nages)$/,(m,d,s)=>d+' '+(d.startsWith('4x')&&s==='4 Nages'?'Medley':I18N_EV[s])],
+ [/^(400|800|1500) NL$/,(m,d)=>d+' FR'],
+ [/^(\d+)(?:e|er)$/,(m,n)=>I18N_ORD(n)],
+ [/^(\d+)e \(fictif\)$/,(m,n)=>I18N_ORD(n)+' (fictitious)'],
+ [/^(\d+) V · (\d+) N · (\d+) D$/,(m,v,n,d)=>v+' W · '+n+' D · '+d+' L'],
+ [/^(\d+)e · (\d+) V · (\d+) N · (\d+) D$/,(m,p,v,n,d)=>I18N_ORD(p)+' · '+v+' W · '+n+' D · '+d+' L'],
+ [/^(.+) \(athlète\)$/,(m,x)=>x+' (athlete)'],
+ [/^([^·—]+) \((s|m|c\/min|m\/cycle)\)$/,(m,x,u)=>{const t=trx(x);return t==null?null:t+' ('+u+')';}],
+ [/^([^·—]+) \((finale|finales|demi-finale|demi-finales|série|séries)\)$/,(m,x,r)=>tr(x)+' ('+tr(r)+')'],
+ [/^([^·—:]+) : (\d+)(?:e|er)$/,(m,x,n)=>tr(x)+': '+I18N_ORD(n)],
+ [/^([^·—]+) (\d{4})$/,(m,x,y)=>{const t=trx(x);return t==null?null:t+' '+y;}],
+ [/^Longueur (\d+) \((.+)\)$/,(m,n,x)=>'Length '+n+' ('+x+')'],
+ [/^Départ (.+)$/,(m,x)=>'Start '+x],[/^Nage (\d.+)$/,(m,x)=>'Swim '+x],[/^Approche (.+)$/,(m,x)=>'Approach '+x],
+ [/^Référence : podium de la finale — (.+)\.$/,(m,x)=>'Reference: podium of the final — '+x+'.'],
+ [/^Référence : les 3 premiers de la course \((.+)\)\.$/,(m,x)=>'Reference: the top 3 of the race ('+x+').'],
+ [/^athlète et 3 premiers du (.+)$/,(m,x)=>'athlete and top 3 of the '+tr(x)],
+ [/^Nageurs : (.+)$/,(m,x)=>'Swimmers: '+x],
+ [/^(.+) \((\d+) nageurs?\)$/,(m,x,n)=>x+' ('+n+' swimmer'+(+n>1?'s':'')+')'],
+ [/^Meilleurs temps sur les 24 mois précédant la course \(du (.+) au (.+)\)\.$/,(m,a,b)=>'Best times over the 24 months before the race (from '+tr(a)+' to '+tr(b)+').'],
+ [/^Passage retiré, incohérent dans la source : (.+)\.$/,(m,x)=>'Split removed, inconsistent in the source: '+x.replace(/ au passage /g,' at split ').replace(/\(position (\d+) pour (\d+) classés\)/g,'(position $1 out of $2 ranked)')+'.'],
+ [/^Podium juniors en bassin : (.+)\.$/,(m,x)=>'Junior pool podium: '+x+'.'],
+ [/^Top 3 : (.+)$/,(m,x)=>'Top 3: '+x],
+ [/^Top 3 — (.+)$/,(m,x)=>'Top 3 — '+tr(x)],
+ [/^Podium — (.+)$/,(m,x)=>'Podium — '+tr(x)],
+ [/^Podium : (.+)$/,(m,x)=>'Podium: '+x],
+ [/^3e du (.+)$/,(m,x)=>'3rd in the '+tr(x)],
+ [/^\+(.+) % du vainqueur$/,(m,x)=>'+'+x+' % of the winner'],
+ [/^podium (.+)$/,(m,x)=>'podium '+tr(x)],
+ [/^(.+), (finale|demi-finale|série)$/,(m,x,r)=>x+', '+tr(r)],
+ [/^([^·—:]+) : (.+)$/,(m,x,y)=>{const t=trx(x);return t==null?null:t+': '+y;}]
+];
+// Traduction d'un texte : null si rien ne correspond (trx), le texte d'origine sinon (tr)
+function trx(s){const k=I18N_N(s);if(!k)return null;if(I18N_EN.has(k))return I18N_EN.get(k);
+ for(const [re,f] of I18N_RX){const m=k.match(re);if(m){const r=f(...m);if(r!=null)return r;}}
+ // Phrases : texte de plusieurs phrases traduites une à une ; listes « a · b », « a — b », « a, b »
+ const ph=k.split(/(?<=[.!?])\s+(?=[A-ZÀÂÉÈÊÎÔÛÇ«(])/);if(ph.length>1){const t=ph.map(trx);if(t.every(x=>x!=null))return t.join(' ');}
+ for(const sep of [' · ',' — ',', ']){if(k.includes(sep)){const P=k.split(sep);const t=P.map(trx);if(sep===', '?t.every(x=>x!=null):t.some(x=>x!=null))return P.map((p,i)=>t[i]==null?p:t[i]).join(sep);}}
+ return null;}
+function tr(s){if(LANG!=='en')return s;const t=trx(s);return t==null?s:t;}
+function trF(s){const L=LANG;LANG='en';const t=tr(s);LANG=L;return t;} // traduction forcée (frise entraîneur)
+// Traduction d'un bloc affiché ; les textes d'origine sont gardés pour revenir au français
+const I18N_ORIG=[];
+function i18nDom(root,force){if(LANG!=='en'&&!force)return;const keep=!force;
+ const skip=n=>{for(let e=n.nodeType===1?n:n.parentNode;e&&e!==root.parentNode;e=e.parentNode){if(e.nodeType!==1)continue;const t=e.tagName;if(t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA'||t==='TEMPLATE')return true;if(e.classList&&e.classList.contains('rz-wrap'))return true;if(e.hasAttribute&&e.hasAttribute('data-notr'))return true;}return false;};
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const T=[];let n;while(n=w.nextNode())T.push(n);
+ T.forEach(n=>{const v=n.nodeValue;if(!v.trim()||skip(n))return;const t=trx(v);if(t==null)return;
+  const lead=v.match(/^\s*/)[0],trail=v.match(/\s*$/)[0];
+  if(n.parentNode.tagName==='OPTION'&&!n.parentNode.hasAttribute('value'))n.parentNode.setAttribute('value',n.parentNode.value);
+  if(keep)I18N_ORIG.push([n,'t',v]);n.nodeValue=(/^[:;,.)]/.test(t)?'':lead)+t+trail;});
+ root.querySelectorAll('[placeholder],[title],optgroup[label],input[disabled]:not([data-p])').forEach(e=>{if(e.parentNode&&skip(e.parentNode))return;
+  [['placeholder'],['title'],['label']].forEach(([a])=>{if(!e.hasAttribute(a))return;if(a==='label'&&e.tagName!=='OPTGROUP')return;const v=e.getAttribute(a);const t=trx(v);if(t==null)return;if(keep)I18N_ORIG.push([e,a,v]);e.setAttribute(a,t);});
+  if(e.tagName==='INPUT'&&e.disabled&&!e.dataset.p&&e.value){const t=trx(e.value);if(t!=null){if(keep)I18N_ORIG.push([e,'value',e.value]);e.value=t;}}});}
+function i18nRestore(){I18N_ORIG.splice(0).forEach(([n,a,v])=>{if(a==='t')n.nodeValue=v;else if(a==='value')n.value=v;else n.setAttribute(a,v);});}
+function setLang(l){i18nRestore();LANG=l;try{localStorage.setItem('ppi_v3_lang',l);}catch(e){}document.documentElement.lang=l;i18nBtn();renderAth();render();i18nDom(document.querySelector('.header-section'));i18nDom(document.querySelector('.athlab'));}
+function i18nBtn(){const b=document.getElementById('langBtn');if(!b)return;b.innerHTML=LANG==='en'?'<b>EN</b> · FR':'<b>FR</b> · EN';b.title=LANG==='en'?'Afficher en français':'Display in English';b.setAttribute('aria-label',b.title);}
+</script>
 <script>
 const ATH={
   ex_nc:{nom:'Athlète EXEMPLE',disc:'Natation course',epr:'100 et 50 m papillon',ref:'CE 2026 Paris',tpl:'tpl-nc',
@@ -463,7 +952,7 @@ function indRow(path,id,d,ex,mode){if(!d.t)d.t='num';const t=d.t;const P=path;
   return `<div class="ind5" id="${id}" data-t="${t}"><input data-p="${P}.l" placeholder="ex. ${esc(t==='num'?ex[0]:(t==='ech'?'Compréhension tactique (évaluation entraîneur)':'Souplesse des épaules'))}"><select data-p="${P}.t" data-rr="1">${ITYPES.map(([v,l])=>`<option value="${v}" ${v===t?'selected':''}>${l}</option>`).join('')}</select>${uni}${val('v',ex[1])}${val('q',ex[2])}<span class="ec">${ecartT(t,d.v,d.q,d.u)||(t==='desc'?'qualitatif':'—')}</span><button title="Retirer" onclick="${'S()'+P.split('.').slice(0,-1).map(x=>isNaN(x)?'.'+x:`[${x}]`).join('')}.splice(${P.split('.').pop()},1);render()">×</button></div>`;}
 const IND_HEAD_B=`<div class="ind5 b hd"><span>Indicateur</span><span>Type</span><span>Unité</span><span>Valeur actuelle</span><span></span></div>`;
 const IND_HEAD=(l1,l3)=>`<div class="ind5 hd"><span>${l1}</span><span>Type</span><span>Unité</span><span>Valeur actuelle</span><span>${l3}</span><span>Écart</span><span></span></div>`;
-function upEc(id){const r=document.getElementById(id);if(!r||!r.querySelector('[data-k="q"]'))return;const t=r.dataset.t||'num';const v=r.querySelector('[data-k="v"]').value,q=r.querySelector('[data-k="q"]').value,uq=r.querySelector('[data-k="u"]'),u=uq?uq.value:(r.dataset.u||'');r.querySelector('.ec').textContent=ecartT(t,v,q,u)||(t==='desc'?'qualitatif':'—');}
+function upEc(id){const r=document.getElementById(id);if(!r||!r.querySelector('[data-k="q"]'))return;const t=r.dataset.t||'num';const v=r.querySelector('[data-k="v"]').value,q=r.querySelector('[data-k="q"]').value,uq=r.querySelector('[data-k="u"]'),u=uq?uq.value:(r.dataset.u||'');r.querySelector('.ec').textContent=tr(ecartT(t,v,q,u)||(t==='desc'?'qualitatif':'—'));}
 const DIFF=[['portee','À portée'],['optimal','Exigeant mais atteignable'],['hors','Hors de portée cette saison']];
 EXREQ.wp='45 %';EXIND.wp=['Conversion en supériorité numérique','34 %'];DKEY.wp='wp';EPR.wp=[];
 EXREQ.wp='52 %';
@@ -527,10 +1016,11 @@ const store={}; let cur='ex_nc', step=0;
 const WC27={nc:['2027-07-10','2027-07-18'],el:['2027-07-03','2027-07-08'],na:['2027-07-10','2027-07-17'],pl:['2027-06-26','2027-07-04'],wp:['2027-06-26','2027-07-09']};
 const S=()=>store[cur]||(store[cur]={sat:'5',bq:{ok:'',ko:''},amb:[{h:'2027',c:'Championnats du monde',r:'',fixed:true},{h:'2028',c:'Jeux olympiques',r:'',fixed:true,req:true}],constats:[],perf:{c:'Championnats du monde — Budapest 2027',d1:WC27[DKEY[cur]][0],d2:WC27[DKEY[cur]][1],ep:[{e:'',r:'',top:''}]},actions:[{},{},{}].map(()=>({quoi:'',org:'',ath:'',ent:'',fed:'',aut:'',man:'',per:'',levier:'',constats:[],ind:'',actuel:'',cible:'',date:''})),comps:[],eng:{},adm:{etr:false}});
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const U=v=>v?'<span data-notr>'+v+'</span>':v; // texte saisi : jamais traduit (bouton FR / EN)
 let uid=1; const nid=()=> 'c'+(Date.now().toString(36))+(uid++);
 
 function renderAth(){
-  document.getElementById('ath').innerHTML=Object.entries(ATH).map(([k,a])=>`<button type="button" aria-pressed="${k===cur}" onclick="pick('${k}')">${a.nom}<span>${a.disc} · ${a.epr.split(' (')[0]}</span></button>`).join('');
+  document.getElementById('ath').innerHTML=Object.entries(ATH).map(([k,a])=>`<button type="button" aria-pressed="${k===cur}" onclick="pick('${k}')">${a.nom}<span>${a.disc} · ${a.epr.split(' (')[0]}</span></button>`).join('');i18nDom(document.getElementById('ath'));
 }
 function renderSteps(){
   document.getElementById('steps').innerHTML=ORDER().map((id,i)=>`<button type="button" ${i===step?'aria-current="step"':''} onclick="go(${i})"><i>${i+1}</i>${lab(id)}</button>`).join('');
@@ -550,7 +1040,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.class
  const v=t.value.replace(/[^0-9]/g,'').slice(0,6);let f='';if(v.length>=1)f=v.substring(0,2);if(v.length>=2)f+=':';if(v.length>=3)f+=v.substring(2,4);if(v.length>=4)f+='.';if(v.length>=5)f+=v.substring(4,6);t.value=f;},true);
 document.addEventListener('focusout',e=>{const t=e.target;if(!t.classList||!t.classList.contains('time-input')||!t.value)return;
  if(t.value.length<8){const d=t.value.replace(/[^0-9]/g,'').padEnd(6,'0');t.value=d.substring(0,2)+':'+d.substring(2,4)+'.'+d.substring(4,6);t.dispatchEvent(new Event('input',{bubbles:true}));}
- const ok=/^\d{2}:[0-5]\d\.\d{2}$/.test(t.value);t.setCustomValidity(ok?'':'Format requis : MM:SS.CC (ex. 00:49.40)');t.style.borderColor=ok?'':'#E2001A';if(!ok)t.reportValidity();},true);
+ const ok=/^\d{2}:[0-5]\d\.\d{2}$/.test(t.value);t.setCustomValidity(ok?'':tr('Format requis : MM:SS.CC (ex. 00:49.40)'));t.style.borderColor=ok?'':'#E2001A';if(!ok)t.reportValidity();},true);
 // Valeurs chiffrées des indicateurs : nombre seul (signe et décimale autorisés), l'unité est saisie à part
 document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('num-input'))return;
  let v=t.value.replace(/[^0-9.,+\-]/g,'');const sg=/^[+\-]/.test(v)?v[0]:'';v=v.replace(/[+\-]/g,'');const i=v.search(/[.,]/);if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/[.,]/g,'');t.value=sg+v;},true);
@@ -598,7 +1088,7 @@ const PAGES=[
  ${c.t==='dev'?`<div class="encart"><label>Objectifs et attendus de progrès</label><textarea data-p="comps.${i}.prog" placeholder="Ce que l’on veut tester, travailler ou observer sur cette compétition, et comment on saura que ça a progressé"></textarea></div>`:''}</div>`).join('')}
  <button class="add" onclick="S().comps.push({n:'',d1:'',d2:'',t:'res',ep:[{e:'',r:'',top:''}],prog:''});render()">+ Ajouter une compétition</button></div>`;},
 // 6 Engagement (texte repris de V2) + rappel automatique de ce que chacun change dans les actions
-()=>{const s=S();const rec=k=>{const L=actsOrdered().map(({c,a})=>a[k]?`<li><b>${a.st==='prio'&&a.rang?'Priorité '+a.rang:'Action'} — ${cLab(c).toLowerCase()}${a.quoi?' — '+esc(a.quoi):''}</b> : ${esc(a[k])}</li>`:'').filter(Boolean);
+()=>{const s=S();const rec=k=>{const L=actsOrdered().map(({c,a})=>a[k]?`<li><b>${a.st==='prio'&&a.rang?'Priorité '+a.rang:'Action'} — ${cLab(c).toLowerCase()}${a.quoi?' — '+U(esc(a.quoi)):''}</b> : ${U(esc(a[k]))}</li>`:'').filter(Boolean);
   return `<div class="recap"><div class="rt">Repris du plan d’action</div>${L.length?'<ul>'+L.join('')+'</ul>':'<p class="empty">Rien de renseigné dans les actions pour l’instant.</p>'}</div>`;};
  return head('6. Engagement')+cadrage('Engagement','Chaque partie (athlète, entraîneur, Fédération) formalise ce à quoi elle s’engage pour mettre en œuvre le plan d’action. Les engagements déjà inscrits dans les actions sont repris automatiquement ; il reste à les compléter si besoin, puis à les signer.')+`<div class="card"><h2>Charte d'Engagement Mutuel</h2><p class="lead" style="text-align:left;margin-left:0">Ce questionnaire constitue un engagement mutuel entre le nageur, son entraîneur et la Fédération Française de Natation. Chaque partie s'engage à respecter les objectifs et moyens définis dans ce document.</p>
  ${[['ent',"Engagement de l'Entraîneur","Commentaires de l'entraîneur sur l'engagement...","Nom de l'entraîneur",'ent'],['nag','Engagement du Nageur','Commentaires du nageur sur l\'engagement...','Nom du nageur','ath'],['fed','Engagement de la Fédération','Commentaires de la Fédération sur l\'engagement...','Nom du représentant FFN','fed']].map(([k,t,p,n,ak])=>`<div class="item"><h3>${t}</h3>${rec(ak)}<textarea data-p="eng.${k}c" placeholder="${esc(p)}"></textarea><div class="grid g2" style="margin-top:6px"><input data-p="eng.${k}n" placeholder="${esc(n)}"><input type="date" data-p="eng.${k}d"></div></div>`).join('')}</div>`;},
@@ -615,7 +1105,7 @@ const PAGES=[
  <div><label>E-mail de l’entraîneur</label><input type="email" data-p="adm.entEmail"></div><div><label>Téléphone de l’entraîneur</label><input type="tel" data-p="adm.entTel"></div></div></div>`;},
 // 8 Bilan PDF (2 pages A4, style du résumé V2)
 ()=>head('8. Bilan','Document de référence en 2 pages : de l’analyse au plan d’action. Le bouton ouvre directement l’impression en PDF.')+cadrage('Bilan PDF','Relire le bilan avant de le télécharger. Ce document de 2 pages, de l’analyse au plan d’action, est la référence partagée du projet pour la saison : il est transmis à toutes les parties.')+
- `<div class="buttons" style="margin-top:0"><button class="pdf-btn" onclick="printBilan()">Télécharger le bilan PDF</button> <button class="pdf-btn" onclick="printFrise()">Télécharger la frise athlète (PDF)</button> ${IMPORT&&IMPORT.fiche?'':'<button class="pdf-btn" style="background:#E2001A" onclick="envoyerV3(this)">Envoyer la fiche à la FFN</button>'}</div><div class="rz-wrap"><div class="rz" id="rz">${buildBilan()}</div></div>`
+ `<div class="buttons" style="margin-top:0"><button class="pdf-btn" onclick="printBilan()">Télécharger le bilan PDF</button> <button class="pdf-btn" onclick="printFrise()">Télécharger la frise athlète (PDF)</button> ${S().adm.etr?'<button class="pdf-btn" onclick="printFrise(true)">Télécharger la frise entraîneur en anglais (PDF)</button>':''} ${IMPORT&&IMPORT.fiche?'':'<button class="pdf-btn" style="background:#E2001A" onclick="envoyerV3(this)">Envoyer la fiche à la FFN</button>'}</div><div class="rz-wrap"><div class="rz" id="rz">${buildBilan()}</div></div>`
 ,
 // 9 Mon rôle dans le collectif
 ()=>rolePage(),
@@ -658,7 +1148,7 @@ function mesBlock(c,i){const a=c.a,P=`constats.${i}.a`;
  return `<div class="mes" id="mes-${i}" data-t="${a.it||'num'}" data-u="${esc(a.u||'')}"><div><label>Indicateur suivi</label><select onchange="setInd(${i},this)">${indOpts}</select></div>${mesFields(a,P,'mes-'+i,req)}<div><label>Date de vérification</label><input type="date" data-p="${P}.date"></div></div>`;}
 function anaAxe(c,i,C){const nom=ATH[cur].collNom;const I=c.inds.filter(d=>d.l||d.v);
  return `<div class="item"><h3>${cLab(c)} ${epTags(c)}</h3>
- <div class="fil" style="margin-top:0"><span class="fk">Ce que j’ai observé</span> ${esc(c.txt)||'<span class=empty>non renseigné dans le bilan</span>'}</div>
+ <div class="fil" style="margin-top:0"><span class="fk">Ce que j’ai observé</span> ${U(esc(c.txt))||'<span class=empty>non renseigné dans le bilan</span>'}</div>
  <label>1. Dimension de la performance concernée</label><select data-p="constats.${i}.dim" data-rr="1">${dimOpts(c.dim)}</select>
  <label>2. Écart entre le niveau actuel et ce qui doit être obtenu</label><p class="hint">Indicateurs saisis dans le bilan (à modifier dans le bilan) ; indiquer pour chacun le niveau requis pour l’objectif.</p>
  ${I.length?IND_HEAD('Indicateur','Niveau requis pour l’objectif')+c.inds.map((d,j)=>!(d.l||d.v)?'':indRow(`constats.${i}.inds.${j}`,`ind-${i}-${j}`,d,exInd(c),'a')).join(''):'<p class="warn">Aucun indicateur saisi dans le bilan pour cet axe d’amélioration.</p>'}
@@ -673,9 +1163,9 @@ function anaPage(){initActs();const s=S();const C=CTX==='coll';const I=CTX==='in
  <button class="add" onclick="go(1)">← Ajouter un axe d’amélioration dans le bilan</button></div>`;}
 
 // ===== Actions : rôle dans le collectif, plan d'action, priorisation =====
-const chipsI=L=>L.filter(d=>d.l).map(d=>` <span class="chip">${esc(d.l)} : ${esc(fmtV(d,d.v))}${d.q?' → '+esc(fmtV(d,d.q)):''}</span>`).join('');
-function rappel(c){return `<div class="fil" style="margin-top:0"><span class="fk">${cLab(c)}</span> ${epTags(c)}${c.diff?` <span class="dbadge ${c.diff}">${DIFF.find(x=>x[0]===c.diff)[1]}</span>`:''} ${esc(c.txt)||'<span class=empty>sans texte</span>'}${chipsI(c.inds)}${c.sep?`<div style="margin-top:4px"><span class="fk">Objectif de progression</span> ${esc(c.sep)}</div>`:''}</div>`;}
-function roleSum(c){return `<div class="fil rolesum"><span class="fk">Mon rôle</span> ${esc(c.contrib)||'<span class=empty>non renseigné</span>'}${chipsI(c.cinds||[])}</div>`;}
+const chipsI=L=>L.filter(d=>d.l).map(d=>` <span class="chip" data-notr>${esc(d.l)} : ${esc(fmtV(d,d.v))}${d.q?' → '+esc(fmtV(d,d.q)):''}</span>`).join('');
+function rappel(c){return `<div class="fil" style="margin-top:0"><span class="fk">${cLab(c)}</span> ${epTags(c)}${c.diff?` <span class="dbadge ${c.diff}">${DIFF.find(x=>x[0]===c.diff)[1]}</span>`:''} ${U(esc(c.txt))||'<span class=empty>sans texte</span>'}${chipsI(c.inds)}${c.sep?`<div style="margin-top:4px"><span class="fk">Objectif de progression</span> ${U(esc(c.sep))}</div>`:''}</div>`;}
+function roleSum(c){return `<div class="fil rolesum"><span class="fk">Mon rôle</span> ${U(esc(c.contrib))||'<span class=empty>non renseigné</span>'}${chipsI(c.cinds||[])}</div>`;}
 function roleFields(c,i){const k=DKEY[cur];const ex=EXCIND[k]||['Indicateur individuel','Valeur actuelle','Niveau requis'];if(!c.cinds)c.cinds=[{l:'',v:'',q:''}];const ok=c.cinds.some(d=>d.l);
  return `<div class="qq"><span class="qn">1</span><div class="qb"><div class="qt">Mon rôle dans ${esc(ATH[cur].collNom)}</div>
  <div class="sq"><label>Ce que cet axe d’amélioration demande à l’athlète</label><textarea class="sm" data-p="constats.${i}.contrib" placeholder="${esc(EXCONTRIB[k]||'')}"></textarea></div>
@@ -687,7 +1177,7 @@ function roleFields(c,i){const k=DKEY[cur];const ex=EXCIND[k]||['Indicateur indi
 function actFields(c,i,n0,role){const a=c.a,P=`constats.${i}.a`;
  const f=(k,lab)=>`<div class="sq"><label>${lab}</label><textarea class="sm" data-p="${P}.${k}" placeholder="${esc(ex(k))}"></textarea></div>`;
  const t=a.it||'num',fv=x=>esc(fmtV({t,u:a.u},x));
- const mes=a.ind?`<b>${esc(a.ind)}</b>${a.actuel||a.cible?' : '+(fv(a.actuel)||'—')+' → <b>'+(fv(a.cible)||'—')+'</b>':''}${a.date?' · vérification le '+fmtD(a.date):''}`:'<span class="empty">non choisi</span>';
+ const mes=a.ind?`<b>${U(esc(a.ind))}</b>${a.actuel||a.cible?' : '+(fv(a.actuel)||'—')+' → <b>'+(fv(a.cible)||'—')+'</b>':''}${a.date?' · vérification le '+fmtD(a.date):''}`:'<span class="empty">non choisi</span>';
  return `<div class="qq"><span class="qn">${n0}</span><div class="qb"><div class="qt">Organisation de l’action</div>
    <div class="sq"><label>L’action, en une phrase</label><input data-p="${P}.quoi" placeholder="${esc(ex('quoi'))}"></div>
    <div class="sub">Ce qui change par rapport à d’habitude…</div>
@@ -717,7 +1207,7 @@ function editAct(i){const c=S().constats[i];if(epList().length>1)EPT=isCom(c)?'*
 function prioBoard(){const cs=S().constats;const P=normRang();const all=cs.map((c,i)=>({c,i}));
  const row=({c,i})=>{const a=c.a;const svc=isCollC(c)&&MIX();
   return `<div class="pb-r ${a.st||'none'}"><span class="pb-k">${a.st==='prio'?a.rang:''}</span>
-   <div class="pb-t"><b>${esc(a.quoi)||'<span class="empty">action à définir</span>'}</b><div class="pb-m">${cLab(c)} ${epTags(c)}${svc?'<span class="svc">au service du collectif</span>':''}</div>
+   <div class="pb-t"><b>${U(esc(a.quoi))||'<span class="empty">action à définir</span>'}</b><div class="pb-m">${cLab(c)} ${epTags(c)}${svc?'<span class="svc">au service du collectif</span>':''}</div>
    ${a.st==='cote'?`<input class="pb-j" data-p="constats.${i}.a.pq" placeholder="Pourquoi pas prioritaire ? (à justifier)">`:''}${a.st==='traite'?`<input class="pb-j" data-p="constats.${i}.a.ou" placeholder="Où est-ce traité ?">`:''}</div>
    <div class="pb-c">${a.st==='prio'?`<button type="button" title="Monter" ${a.rang==='1'?'disabled':''} onclick="mv(${i},-1)">▲</button><button type="button" title="Descendre" ${+a.rang===P.length?'disabled':''} onclick="mv(${i},1)">▼</button>`:''}
    <select onchange="setSt(${i},this.value)"><option value="">— à arbitrer —</option>${ST.map(([v,l])=>`<option value="${v}" ${a.st===v?'selected':''}>${l}</option>`).join('')}</select>
@@ -769,7 +1259,7 @@ function buildBilan(){CTX=null;
   <div class="card"><div class="card-head"><span class="t">${ATH[cur].coll?'De l’analyse collective <span class="acc">au plan d’action individuel</span>':'De l’analyse <span class="acc">au plan d’action</span>'}</span><span class="meta">${acts.filter(x=>x.a.st==='prio').length} prioritaire(s) · ${acts.filter(x=>x.a.st==='mener').length} à mener</span></div>
    <div class="fil-h"><span>${ATH[cur].coll?'Axe d’amélioration collectif → mon rôle':MIX()?'Ce qui est observé (collectif → mon rôle)':'Ce qui est observé'}</span><span></span><span>Ce qui va être fait</span><span></span><span>Comment on saura que ça marche</span></div>
    ${acts.length?G.map(g=>(multi&&g.t?`<div class="grp-h">${esc(g.t)}</div>`:'')+g.items.map(({c,i,a:x})=>`<div class="fil-r">
-    <div class="fc obs"><div><b>${cLab(c)}</b> · ${esc(c.dim)||'—'}${multi?' '+epTags(c):''}${c.diff?` <span class="dbadge ${c.diff}">${DIFF.find(z=>z[0]===c.diff)[1]}</span>`:''}<br>${esc(c.txt)}${c.inds.filter(d=>d.l).map(d=>`<span class="ind">${esc(d.l)} : <b>${esc(fmtV(d,d.v))}</b>${d.q?` → ${esc(fmtV(d,d.q))}${ecartT(d.t,d.v,d.q,d.u)?' ('+ecartT(d.t,d.v,d.q,d.u)+')':''}`:''}</span>`).join('')}${c.sep?`<div class="sep">Objectif de progression : ${esc(c.sep)}</div>`:''}${isCollC(c)&&(c.contrib||(c.cinds||[]).some(d=>d.l))?`<div class="contr"><b>Mon rôle</b> : ${esc(c.contrib)}${(c.cinds||[]).filter(d=>d.l).map(d=>`<span class="ind">${esc(d.l)} : <b>${esc(fmtV(d,d.v))}</b>${d.q?` → ${esc(fmtV(d,d.q))}${ecartT(d.t,d.v,d.q,d.u)?' ('+ecartT(d.t,d.v,d.q,d.u)+')':''}`:''}</span>`).join('')}</div>`:''}</div></div>
+    <div class="fc obs"><div><b>${cLab(c)}</b> · ${esc(c.dim)||'—'}${multi?' '+epTags(c):''}${c.diff?` <span class="dbadge ${c.diff}">${DIFF.find(z=>z[0]===c.diff)[1]}</span>`:''}<br>${esc(c.txt)}${c.inds.filter(d=>d.l).map(d=>`<span class="ind">${esc(d.l)} : <b>${esc(fmtV(d,d.v))}</b>${d.q?` → ${esc(fmtV(d,d.q))}${ecartT(d.t,d.v,d.q,d.u)?' ('+ecartT(d.t,d.v,d.q,d.u)+')':''}`:''}</span>`).join('')}${c.sep?`<div class="sep">Objectif de progression : ${U(esc(c.sep))}</div>`:''}${isCollC(c)&&(c.contrib||(c.cinds||[]).some(d=>d.l))?`<div class="contr"><b>Mon rôle</b> : ${esc(c.contrib)}${(c.cinds||[]).filter(d=>d.l).map(d=>`<span class="ind">${esc(d.l)} : <b>${esc(fmtV(d,d.v))}</b>${d.q?` → ${esc(fmtV(d,d.q))}${ecartT(d.t,d.v,d.q,d.u)?' ('+ecartT(d.t,d.v,d.q,d.u)+')':''}`:''}</span>`).join('')}</div>`:''}</div></div>
     <div class="fa">→</div>
     <div class="fc act"><span class="an">${x.st==='prio'?'Priorité '+(x.rang||'?'):'À mener'}</span> ${esc(x.quoi)||vide('—')}<div class="dim">${esc(x.levier||c.dim)||''}${x.per?' · '+esc(x.per):''}</div></div>
     <div class="fa">→</div>
@@ -844,32 +1334,34 @@ function buildFrise(){
  // Compétitions : étiquettes au-dessus de l'axe, sur 3 niveaux sans chevauchement
  const C=s.comps.filter(c=>inR(c.d1)).sort((p,q)=>p.d1<q.d1?-1:1);const lv=[-1e9,-1e9,-1e9];const REFW=54;
  let comps='';C.forEach(c=>{const xc=X(c.d1);const left=Math.min(xc,W-REFW-41);let l=lv.findIndex(v=>v<=left);if(l<0)l=lv.indexOf(Math.min(...lv));lv[l]=left+42;const top=l*13;
-  comps+=`<div class="fz-st" style="left:${xc}mm;top:${top+4}mm;height:${40-top}mm"></div><div class="fz-c ${c.t==='dev'?'dev':''}" style="left:${left}mm;top:${top}mm"><b>${esc(c.n)||'Compétition'}</b><i>${dd(c.d1,c.d2)}</i></div><div class="fz-dot ${c.t==='dev'?'dev':''}" style="left:${xc}mm"></div>`;});
+  comps+=`<div class="fz-st" style="left:${xc}mm;top:${top+4}mm;height:${40-top}mm"></div><div class="fz-c ${c.t==='dev'?'dev':''}" style="left:${left}mm;top:${top}mm"><b>${U(esc(c.n))||'Compétition'}</b><i>${dd(c.d1,c.d2)}</i></div><div class="fz-dot ${c.t==='dev'?'dev':''}" style="left:${xc}mm"></div>`;});
  const pe=(s.perf.ep||[]).filter(e=>e.e).map(e=>`${esc(e.e)}${e.r?' : <b style="display:inline;font-size:9pt">'+esc(e.r)+'</b>':''}`).join('<br>');
  const ref=`<div class="fz-ref"><span class="l">Compétition de référence</span><b>${esc(s.perf.c)}</b>${dd(s.perf.d1,s.perf.d2)}${pe?'<br>'+pe:''}</div><div class="fz-st" style="left:${W}mm;top:14mm;height:30mm;background:#0E1655"></div>`;
  // Actions prioritaires, dans l'ordre
  const P=actsOrdered().filter(x=>x.a.st==='prio');
  let marks='';P.forEach((x,n)=>{if(inR(x.a.date))marks+=`<div class="fz-ad" style="left:${X(x.a.date)}mm">${n+1}</div>`;});
  const t=x=>x.a.it||'num';
- const cards=P.length?P.map((x,n)=>{const A=x.a;const ind=A.ind?`<div><span class="k">Indicateur</span>${esc(A.ind)}${A.actuel||A.cible?' : '+esc(fmtV({t:t(x),u:A.u},A.actuel))+' → <b>'+esc(fmtV({t:t(x),u:A.u},A.cible))+'</b>':''}</div>`:'';
+ const cards=P.length?P.map((x,n)=>{const A=x.a;const ind=A.ind?`<div><span class="k">Indicateur</span>${U(esc(A.ind))}${A.actuel||A.cible?' : '+esc(fmtV({t:t(x),u:A.u},A.actuel))+' → <b>'+esc(fmtV({t:t(x),u:A.u},A.cible))+'</b>':''}</div>`:'';
   const nl=v=>esc(v).replace(/\n/g,'<br>');
-  const role=`<div class="fz-role"><span class="k">Ce que fait l’athlète, concrètement</span>${A.ath?nl(A.ath):'<span class=fz-e>À préciser</span>'}</div>`;
-  const contrib=isCollC(x.c)&&x.c.contrib?`<div><span class="k">Rôle dans le collectif</span>${nl(x.c.contrib)}</div>`:'';
-  const der=A.org?`<div><span class="k">Déroulé de l’action</span>${nl(A.org)}</div>`:'';
-  return (n?'<div class="fz-arr">➜</div>':'')+`<div class="fz-a"><span class="n">Priorité ${n+1}</span><span class="q">${esc(A.quoi)||'<span class=fz-e>Action à formuler</span>'}</span>${contrib}${role}${der}${ind}${A.per||A.date?`<div><span class="k">Quand</span>${esc(A.per)}${A.per&&A.date?' · ':''}${A.date?'vérification le '+fmtD(A.date):''}</div>`:''}</div>`;}).join(''):'<div class="fz-e">Aucune action prioritaire pour l’instant.</div>';
+  const role=`<div class="fz-role"><span class="k">Ce que fait l’athlète, concrètement</span>${A.ath?U(nl(A.ath)):'<span class=fz-e>À préciser</span>'}</div>`;
+  const contrib=isCollC(x.c)&&x.c.contrib?`<div><span class="k">Rôle dans le collectif</span>${U(nl(x.c.contrib))}</div>`:'';
+  const der=A.org?`<div><span class="k">Déroulé de l’action</span>${U(nl(A.org))}</div>`:'';
+  return (n?'<div class="fz-arr">➜</div>':'')+`<div class="fz-a"><span class="n">Priorité ${n+1}</span><span class="q">${U(esc(A.quoi))||'<span class=fz-e>Action à formuler</span>'}</span>${contrib}${role}${der}${ind}${A.per||A.date?`<div><span class="k">Quand</span>${U(esc(A.per))}${A.per&&A.date?' · ':''}${A.date?'vérification le '+fmtD(A.date):''}</div>`:''}</div>`;}).join(''):'<div class="fz-e">Aucune action prioritaire pour l’instant.</div>';
  const amb=s.amb.filter(x=>x.h&&x.c).map(x=>`<div class="a"><b>${esc(x.c)} ${esc(x.h)}</b><span>${x.r?esc(x.r):'objectif à préciser'}${ambDet(x)?' · '+esc(ambDet(x)):''}</span></div>`).join('');
  return `<section class="fz"><div class="fz-h"><div class="fz-logo">FFN</div><div class="fz-id"><div class="fz-nom">${esc(a.nom)}</div><div class="fz-sub">${esc(a.disc)} · ${esc(a.epr)}</div></div><div class="fz-sea">Projet de Performance<br>Saison 2026-2027</div></div>
  <div class="fz-amb"><div class="t">Ambition</div>${amb}</div>
  <div><div class="fz-sec">Calendrier jusqu’à la compétition de référence</div><div class="fz-tl">${comps}${ref}<div class="fz-axis"></div>${months}${marks}</div></div>
  <div style="display:flex;flex-direction:column;flex:1;min-height:0"><div class="fz-sec">Le fil du plan d’action : actions prioritaires, dans l’ordre</div><div class="fz-fil">${cards}</div></div>
  <div class="fz-f"><span><span style="color:#E2001A">■</span> Objectif de résultats · <span style="color:#55CC85">■</span> Objectif de développement · <span style="color:#0090D4">●</span> Vérification d’une action prioritaire</span><span>FFN · DTN · Projet de Performance</span></div></section>`;}
+// Frise entraîneur (athlète qui s'entraîne à l'étranger) : libellés en anglais, saisies inchangées (décision du 2026-12-16)
+function friseEN(){const L=LANG;LANG='en';try{const d=document.createElement('div');d.innerHTML=buildFrise();i18nDom(d,true);return d.innerHTML;}finally{LANG=L;}}
 function fitFrise(root){const fil=root.querySelector('.fz-fil');if(!fil)return;let fs=8.5;fil.style.fontSize=fs+'pt';
  const over=()=>[...fil.querySelectorAll('.fz-a')].some(c=>c.scrollHeight>c.clientHeight+1);
  while(over()&&fs>6){fs-=.25;fil.style.fontSize=fs+'pt';}}
-function printFrise(){
+function printFrise(en){
  const win=window.open('','_blank');
- if(!win){alert('Le navigateur a bloqué l’ouverture de la fenêtre. Autorisez les fenêtres pour ce fichier.');return;}
- win.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Frise PPI ${esc(ATH[cur].nom)}</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${FRISE_CSS}</style></head><body>${buildFrise()}</body></html>`);
+ if(!win){alert(tr('Le navigateur a bloqué l’ouverture de la fenêtre. Autorisez les fenêtres pour ce fichier.'));return;}
+ win.document.write(`<!DOCTYPE html><html lang="${en?'en':'fr'}"><head><meta charset="UTF-8"><title>${en?'PPI timeline':'Frise PPI'} ${esc(ATH[cur].nom)}</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${FRISE_CSS}</style></head><body>${en?friseEN():buildFrise()}</body></html>`);
  win.document.close();
  let done=false;const go=()=>{if(done)return;done=true;fitFrise(win.document);win.focus();win.print();};
  win.onload=()=>{(win.document.fonts?win.document.fonts.ready:Promise.resolve()).then(go);};
@@ -917,18 +1409,18 @@ function payloadV3(){initActs();const s=S(),a=ATH[cur],k=DKEY[cur],adm=s.adm||{}
   engagement_federation:nul(eng.fedc), nom_federation:nul(eng.fedn),       date_federation:nul(eng.fedd)
  };}
 async function envoyerV3(btn){
- if(!confirm('Envoyer cette fiche à la FFN ?\n\nUne nouvelle version est créée à chaque envoi ; les envois précédents sont conservés.'))return;
- btn.disabled=true;const old=btn.textContent;btn.textContent='Envoi…';
+ if(!confirm(tr('Envoyer cette fiche à la FFN ?\n\nUne nouvelle version est créée à chaque envoi ; les envois précédents sont conservés.')))return;
+ btn.disabled=true;const old=btn.textContent;btn.textContent=tr('Envoi…');
  try{const r=await fetch(`${SUPABASE_URL}/rest/v1/ppi_nageurs`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON,'Authorization':`Bearer ${SUPABASE_ANON}`,'Prefer':'return=minimal'},body:JSON.stringify((pl=>{if(!pl.discipline_2)delete pl.discipline_2;return pl;})(payloadV3()))});
   if(!r.ok){const t=await r.text();throw new Error(/version_questionnaire|axes_amelioration|performance_visee|competition_reference|bilan_plan_precedent|discipline_2/.test(t)?'la base n’a pas encore les colonnes V3 (script supabase/ajout_v3.sql à passer).':`erreur ${r.status} : ${t}`);}
-  alert('Fiche envoyée à la FFN.');
- }catch(e){alert('Envoi impossible : '+e.message);}
+  alert(tr('Fiche envoyée à la FFN.'));
+ }catch(e){alert(tr('Envoi impossible : '+e.message));}
  finally{btn.disabled=false;btn.textContent=old;}
 }
 function printBilan(){
   const css=document.getElementById('rzcss').textContent;
   const win=window.open('','_blank');
-  if(!win){alert('Le navigateur a bloqué l’ouverture de la fenêtre. Autorisez les fenêtres pour ce fichier, ou utilisez Ctrl+P / Cmd+P.');return;}
+  if(!win){alert(tr('Le navigateur a bloqué l’ouverture de la fenêtre. Autorisez les fenêtres pour ce fichier, ou utilisez Ctrl+P / Cmd+P.'));return;}
   win.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Bilan PPI ${esc(ATH[cur].nom)}</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}
 @page{size:A4;margin:0}html,body{background:#fff;margin:0;padding:0}.rz{transform:none!important}.resume-page{box-shadow:none!important;margin:0!important;page-break-after:always}.resume-page:last-child{page-break-after:auto}</style></head><body><div class="rz">${buildBilan()}</div></body></html>`);
   win.document.close();
@@ -964,7 +1456,7 @@ function splitResultTables(m){
     if(hors.length){tb.append(grp('g-h','Pour information (hors référence)'));hors.forEach(x=>tb.append(x));}
   });
 }
-function render(){renderSteps();const m=document.getElementById('main');const pid=ORDER()[step];CTX=pid===2?((ATH[cur].coll||MIX())?'coll':null):pid===9?'ind':pid===8?'coll':null;m.innerHTML=PAGES[pid]()+nav()+(IMPORT?'':'<p class="foot">Prototype de présentation. Données de la page 2 : Espadon, World Aquatics, PDF Omega (European Aquatics), profils de performance EL 2026. Rien n’est enregistré ni envoyé.</p>');bind(m);if(pid===7){fitBilan(m);scaleBilan();}if(pid===1){tabifyBilan(m);splitResultTables(m);m.querySelectorAll('.tw table').forEach(t=>{const n=Math.max(...[...t.querySelectorAll('tr')].map(r=>r.children.length));if(n>=7)t.classList.add('dense');if(n>=11)t.classList.add('xdense');});}}
+function render(){renderSteps();const m=document.getElementById('main');const pid=ORDER()[step];CTX=pid===2?((ATH[cur].coll||MIX())?'coll':null):pid===9?'ind':pid===8?'coll':null;m.innerHTML=PAGES[pid]()+nav()+(IMPORT?'':'<p class="foot">Prototype de présentation. Données de la page 2 : Espadon, World Aquatics, PDF Omega (European Aquatics), profils de performance EL 2026. Rien n’est enregistré ni envoyé.</p>');bind(m);if(pid===7){fitBilan(m);scaleBilan();}if(pid===1){tabifyBilan(m);splitResultTables(m);m.querySelectorAll('.tw table').forEach(t=>{const n=Math.max(...[...t.querySelectorAll('tr')].map(r=>r.children.length));if(n>=7)t.classList.add('dense');if(n>=11)t.classList.add('xdense');});}i18nDom(m);i18nDom(document.getElementById('steps'));i18nDom(document.getElementById('pageSubtitle'));}
 // ===== Pré-remplissage : questionnaire généré depuis le dashboard (balise #embedded-data) =====
 // IMPORT = { discipline, genere_le, admin:{…}, analyse:{saison, competition_reference, donnees:{…}} | null, precedent:{…} | null }
 let IMPORT=null;
@@ -1036,7 +1528,7 @@ function appliquerImport(){const I=IMPORT;
 // Rappel du PPI précédent (page 2) : mesurer le réalisé
 const REAL=[['atteint','Atteint'],['partiel','Partiellement atteint'],['non','Non atteint']];
 function precCard(){const p=S().prec;if(!p)return '';
- const row=(x,i)=>`<div class="prec-r"><div><span class="prec-t">${x.type==='action'?'Action':'Objectif'}</span> ${esc(x.libelle)}${x.cible?`<div class="prec-c">Attendu : ${esc(x.cible)}</div>`:''}</div>
+ const row=(x,i)=>`<div class="prec-r"><div><span class="prec-t">${x.type==='action'?'Action':'Objectif'}</span> ${U(esc(x.libelle))}${x.cible?`<div class="prec-c">Attendu : ${U(esc(x.cible))}</div>`:''}</div>
   <select data-p="prec.items.${i}.realise"><option value="">Réalisé ?</option>${REAL.map(([v,l])=>`<option value="${v}" ${x.realise===v?'selected':''}>${l}</option>`).join('')}</select>
   <input data-p="prec.items.${i}.com" placeholder="Commentaire"></div>`;
  return `<div class="card"><h2>Rappel du PPI précédent${p.date?' ('+esc(fmtD(String(p.date).slice(0,10)))+')':''}</h2><p class="hint">Objectifs et plan d’action de la saison écoulée : pour chacun, ce qui a été réalisé.</p>${p.items.map(row).join('')}</div>`;}
@@ -1069,7 +1561,7 @@ function afficherFriseSeule(){document.title='Frise PPI '+ATH[cur].nom;
  let done=false;const go=()=>{if(done)return;done=true;fitFrise(document);window.print();};
  ln.onload=()=>{(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(go,200));};ln.onerror=go;document.head.appendChild(ln);setTimeout(go,2500);}
 if(IMPORT){appliquerImport();if(IMPORT.fiche)restaurerFiche(IMPORT.fiche);}
-if(IMPORT&&IMPORT.fiche&&IMPORT.mode==='frise')afficherFriseSeule();else{renderAth();render();}
+if(IMPORT&&IMPORT.fiche&&IMPORT.mode==='frise')afficherFriseSeule();else{document.documentElement.lang=LANG;i18nBtn();renderAth();render();i18nDom(document.querySelector('.header-section'));i18nDom(document.querySelector('.athlab'));}
 </script>
 </body>
 </html>
