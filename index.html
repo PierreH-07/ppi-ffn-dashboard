@@ -1195,7 +1195,8 @@ function adminPourV3(n) {
     genre: n._genre || n.genre || '', email: n.email || '', telephone: n.telephone || '', club: n.club || '',
     structure_nom: n.structure_nom || '', entraineur_nom: e.nom || n.entraineur_nom || '',
     entraineur_email: e.email || n.entraineur_email || '', entraineur_tel: e.tel || n.entraineur_tel || '',
-    staff, entrainement_etranger: !!n.entrainement_etranger, structure_france: n.structure_france || '', entraineur_france: n.entraineur_france || '',
+    staff, staff_liste: (jsonCol(n.staff_data, []) || []).filter(m => m && m.nom).map(m => ({ type: m.type || '', nom: m.nom })),
+    entrainement_etranger: !!n.entrainement_etranger, structure_france: n.structure_france || '', entraineur_france: n.entraineur_france || '',
   };
 }
 

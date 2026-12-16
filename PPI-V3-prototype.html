@@ -564,6 +564,13 @@ function bind(el){ // data-p = chemin dans l'état
     });
   });
 }
+// Staff complémentaire : une ligne par membre (fonction + nom), comme PPI-FFN V2 (colonne staff_data)
+const STAFF_TYPES=['Entraîneur assistant','Préparateur physique','Préparateur mental','Nutritionniste','Kinésithérapeute','Ostéopathe','Médecin'];
+function staffL(){const a=S().adm;if(!Array.isArray(a.staffL)){a.staffL=staffTexte(a.staff);delete a.staff;}return a.staffL;}
+// ancien format texte (« Fonction : Nom », une ligne par personne) → lignes
+function staffTexte(t){return String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(.+?)\s*:\s*(.+)$/);return m?{type:m[1],nom:m[2]}:{type:'',nom:x};});}
+function staffOpts(v){const L=[...STAFF_TYPES,...(DKEY[cur]==='na'?['Chorégraphe']:[])];if(v&&!L.includes(v))L.push(v);
+ return '<option value="">— Fonction —</option>'+L.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('');}
 const dimOpts=(v)=>'<option value="">— choisir —</option>'+ATH[cur].dims.map(d=>`<option ${d===v?'selected':''}>${esc(d)}</option>`).join('');
 
 const PAGES=[
@@ -607,7 +614,8 @@ const PAGES=[
  `<div class="card"><h2>Entraînement</h2><div class="grid g2"><div><label>Structure d’entraînement</label><input data-p="adm.struct"></div><div><label>Entraîneur</label><input data-p="adm.ent"></div></div>
  <div class="checks" style="margin-top:10px"><label><input type="checkbox" data-p="adm.etr" data-rr="1"> L’athlète s’entraîne à l’étranger</label></div>
  ${s.adm.etr?`<div class="grid g2"><div><label>Structure de référence en France</label><input data-p="adm.structFr"></div><div><label>Entraîneur de référence en France</label><input data-p="adm.entFr"></div></div>`:''}
- <label>Staff complémentaire</label><textarea data-p="adm.staff" placeholder="Préparateur physique, kiné, préparateur mental…"></textarea></div>
+ <label>Staff complémentaire</label>${staffL().map((m,i)=>`<div class="item"><button class="rm" title="Supprimer" onclick="S().adm.staffL.splice(${i},1);render()">×</button><div class="grid g2"><div><label>Fonction</label><select data-p="adm.staffL.${i}.type">${staffOpts(m.type)}</select></div><div><label>Nom Prénom</label><input data-p="adm.staffL.${i}.nom" placeholder="Nom Prénom"></div></div></div>`).join('')}
+ <button class="add" onclick="staffL().push({type:'',nom:''});render()">+ Ajouter un membre du staff</button></div>
  <div class="card"><h2>Renseignements administratifs</h2><div class="grid g3">
  <div><label>N° de licence</label><input data-p="adm.lic"></div><div><label>Nom</label><input data-p="adm.nom"></div><div><label>Prénom</label><input data-p="adm.prenom"></div>
  <div><label>Date de naissance</label><input type="date" data-p="adm.ddn"></div><div><label>Genre</label><select data-p="adm.genre"><option value="">—</option><option value="F">Femme</option><option value="H">Homme</option></select></div><div><label>Club</label><input data-p="adm.club"></div>
@@ -899,7 +907,7 @@ function payloadV3(){initActs();const s=S(),a=ATH[cur],k=DKEY[cur],adm=s.adm||{}
   bilan_plan_precedent:s.prec?{date_fiche:s.prec.date,version:s.prec.version,items:s.prec.items.map(x=>({type:x.type,libelle:x.libelle,cible:x.cible,realise:x.realise||'',commentaire:x.com||''}))}:null,
   structure_nom:nul(adm.struct), entraineur_nom:nul(adm.ent),
   entrainement_etranger:!!adm.etr, structure_france:adm.etr?nul(adm.structFr):null, entraineur_france:adm.etr?nul(adm.entFr):null,
-  staff_complementaire:nul(adm.staff),
+  staff_data:staffL().filter(m=>(m.nom||'').trim()).map(m=>({type:m.type||'',nom:m.nom.trim()})), staff_complementaire:null,
   bq_satisfaction:parseInt(s.sat)||null,
   bq_points_forts:nul((s.bq||{}).ok), bq_points_ameliorer:nul((s.bq||{}).ko),
   competition_reference:REFS[cur]?REFS[cur].saison.comp:null,
@@ -1028,7 +1036,7 @@ function appliquerImport(){const I=IMPORT;
   tpl.innerHTML='<div class="card"><p class="empty">Données d’analyse de la compétition de référence à venir : elles seront ajoutées par la DTN.</p></div>';}
  RELEVE=/^(releve|espoir)$/.test(String(I.categorie||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase())&&(DOUBLE||k==='ex_nc'||k==='ex_el');
  const s=S();if(RELEVE)s.amb=[{h:'',c:'',r:''}];if(DOUBLE){s.perf.d1=WC27.el[0];s.perf.d2=WC27.nc[1];}Object.assign(s.adm,{lic:ad.licence||'',nom:ad.nom||'',prenom:ad.prenom||'',ddn:ad.date_naissance||'',genre:ad.genre||'',email:ad.email||'',tel:ad.telephone||'',club:ad.club||'',
-  struct:ad.structure_nom||'',ent:ad.entraineur_nom||'',entEmail:ad.entraineur_email||'',entTel:ad.entraineur_tel||'',staff:ad.staff||'',
+  struct:ad.structure_nom||'',ent:ad.entraineur_nom||'',entEmail:ad.entraineur_email||'',entTel:ad.entraineur_tel||'',staffL:Array.isArray(ad.staff_liste)&&ad.staff_liste.length?ad.staff_liste.map(m=>({type:m.type||'',nom:m.nom||''})):staffTexte(ad.staff),
   etr:!!ad.entrainement_etranger,structFr:ad.structure_france||'',entFr:ad.entraineur_france||''});
  if(I.precedent&&(I.precedent.items||[]).length)s.prec={date:I.precedent.date||'',version:I.precedent.version||'',items:I.precedent.items.map(x=>({type:x.type,libelle:x.libelle||'',cible:x.cible||'',realise:'',com:''}))};
  document.querySelector('.athbar').style.display='none';
@@ -1055,7 +1063,7 @@ function restaurerFiche(F){const J=v=>{if(typeof v==='string'){try{return JSON.p
    ind:T(x.indicateur),it:x.type_indicateur||'num',u:T(x.unite),actuel:T(x.valeur_actuelle),cible:T(x.cible),date:T(x.date_verification),ou:T(x.ou_traite),pq:T(x.raison_pas_prioritaire)}};});
  s.eng={entc:T(F.engagement_entraineur),entn:T(F.nom_entraineur_signe),entd:T(F.date_entraineur),nagc:T(F.engagement_nageur),nagn:T(F.nom_nageur_signe),nagd:T(F.date_nageur),fedc:T(F.engagement_federation),fedn:T(F.nom_federation),fedd:T(F.date_federation)};
  Object.assign(s.adm,{lic:T(F.licence).startsWith('SANS_LICENCE')?'':T(F.licence),nom:T(F.nom),prenom:T(F.prenom),ddn:T(F.date_naissance),genre:T(F.genre),email:T(F.email),tel:T(F.telephone),club:T(F.club),
-  struct:T(F.structure_nom),ent:T(F.entraineur_nom),entEmail:T(F.entraineur_email),entTel:T(F.entraineur_tel),staff:T(F.staff_complementaire),etr:!!F.entrainement_etranger,structFr:T(F.structure_france),entFr:T(F.entraineur_france)});
+  struct:T(F.structure_nom),ent:T(F.entraineur_nom),entEmail:T(F.entraineur_email),entTel:T(F.entraineur_tel),staffL:(()=>{const L=J(F.staff_data);return Array.isArray(L)&&L.length?L.map(m=>({type:T(m.type),nom:T(m.nom)})):staffTexte(F.staff_complementaire);})(),etr:!!F.entrainement_etranger,structFr:T(F.structure_france),entFr:T(F.entraineur_france)});
  const b=J(F.bilan_plan_precedent);s.prec=b&&(b.items||[]).length?{date:T(b.date_fiche),version:T(b.version),items:b.items.map(x=>({type:x.type,libelle:T(x.libelle),cible:T(x.cible),realise:T(x.realise),com:T(x.commentaire)}))}:null;
  ATH[cur].nom=[F.prenom,F.nom].filter(Boolean).join(' ')||ATH[cur].nom;
  step=Math.max(0,ORDER().indexOf(7));
