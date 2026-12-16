@@ -121,6 +121,12 @@ def analyse_nc(ath, wb, sources, lic=None):
     nom = f"{ath['nom']} {ath['prenom']}"
     nk = norm(nom)
     mine = [r for r in res if r['type_ligne'] == 'athlete' and norm(r['nageur']) == nk]
+    if len({r['competition'] for r in mine}) > 1:
+        # Plusieurs compétitions pour l'athlète (compétition complémentaire, décision du 2026-12-16) :
+        # garder celle de cette ligne « nageurs » (ville et année de la compétition dans son libellé long).
+        ref_long = norm(ath['competition_reference'])
+        mine = [r for r in mine if norm(str(r['competition']).split()[-1]) in ref_long
+                and str(r['competition']).split()[1] in str(ath['competition_reference'])]
     blocs, epl, res_s, res_r, epr_s, kpi = [], [], [], [], [], []
     comps_ref = set()
 
@@ -489,7 +495,7 @@ def fusion(el, nc):
     d['epreuves_liste'] = el['epreuves_liste'] + [e for e in nc['epreuves_liste'] if e not in el['epreuves_liste']]
     d['saison'] = dict(el['saison'], tag='Compétition de référence en eau libre')
     d['references_supplementaires'] = [{'saison': dict(nc['saison'], tag='Compétition de référence en bassin'),
-                                        'reference': nc['reference']}]
+                                        'reference': nc['reference']}] + nc.get('references_supplementaires', [])
     noms = el['sources'][0][1].split(' · ') + [x for x in nc['sources'][0][1].split(' · ') if x not in el['sources'][0][1]]
     d['sources'] = [['Sources', ' · '.join(noms)]]
     d['kpi'] = el['kpi'] + nc['kpi']
@@ -522,7 +528,7 @@ def main():
                 if m:
                     officiel[l] = m.group(1).strip()
 
-    ident, par_disc, notes = OrderedDict(), {'natation-bassin': {}, 'eau-libre': {}}, []
+    ident, par_disc, notes, compl = OrderedDict(), {'natation-bassin': {}, 'eau-libre': {}}, [], {}
     for f, disc, fn in [(f_nc, 'natation-bassin', analyse_nc), (f_el, 'eau-libre', analyse_el)]:
         wb = openpyxl.load_workbook(f, data_only=True)
         sources = sources_courtes([[s['source'], s['ce_qui_en_est_tire']] for s in feuille(wb, 'sources')], disc)
@@ -543,7 +549,10 @@ def main():
             if a['statut'] == 'introuvable' or not a['competition_reference']:
                 notes.append(f"pas d'analyse {disc} : {a['nom']} {a['prenom']} ({a['statut']})")
                 continue
-            par_disc[disc][l] = (a['competition_reference'], fn(a, wb, sources, l))
+            if l in par_disc[disc]:  # 2e ligne « nageurs » : compétition de référence complémentaire
+                compl.setdefault((disc, l), []).append(fn(a, wb, sources, l))
+            else:
+                par_disc[disc][l] = (a['competition_reference'], fn(a, wb, sources, l))
 
     liste, analyses = [], []
     for l, (nom, prenom, disc) in ident.items():
@@ -557,6 +566,14 @@ def main():
             notes.append(f"présent dans les deux synthèses sans --double : {nom} {prenom} (analyses fusionnées)")
             disc, d2 = 'eau-libre', 'natation-bassin'
         liste.append((l, nom, prenom, disc, d2))
+        for dd, x in (('natation-bassin', nc), ('eau-libre', el)):
+            for c in compl.get((dd, l), []) if x else []:
+                d0 = x[1]
+                d0.setdefault('references_supplementaires', []).append(
+                    {'saison': dict(c['saison'], tag='Compétition de référence complémentaire'), 'reference': c['reference']})
+                d0['blocs'] = avec_epreuve(d0) + [dict(b, titre=f"{b['titre']} — {c['saison']['comp']}")
+                                                  if b['type'] == 'epreuve' else b for b in avec_epreuve(c)]
+                d0.move_to_end('blocs')
         if nc and el:
             comp, d = el[0], fusion(el[1], nc[1])
         elif el or nc:

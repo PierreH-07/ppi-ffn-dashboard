@@ -138,8 +138,9 @@ def main():
     ajouter('resultats', retenus, hR)
     ajouter('par50', P2, hP)
     ajouter('phases', Q2, hQ)
-    hS, S = lire(cpl, 'sources')
-    ajouter('sources', S, hS)
+    if 'sources' in cpl.sheetnames:  # feuille facultative
+        hS, S = lire(cpl, 'sources')
+        ajouter('sources', S, hS)
     syn.save(f_out)
     print(f'{len(nageurs)} athlètes, {len(retenus)} épreuves, {len(P2)} lignes par50, {len(Q2)} lignes phases')
     for n in notes:
