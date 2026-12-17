@@ -889,13 +889,13 @@ const CAL={'2027':['Championnats du monde'],'2028':['Jeux olympiques'],'2029':['
 // Relève et Espoir (ppi_v3_liste.categorie, natation course et eau libre) : ambition libre (décision du 2026-11-27).
 // CEJ chaque année ; CMJ un an sur deux : bassin les années impaires (2027), eau libre les années paires (2026) ; CM et JO selon CAL.
 let RELEVE=false;
-// Natation course (Relève, Espoir) : Championnats d'Europe U23 les années paires (2026, 2028…), Jeux mondiaux universitaires les années impaires (décision du 2026-12-15)
+// Natation course (Relève, Espoir) : Championnats d'Europe U23 et Jeux mondiaux universitaires les années impaires (2027, 2029, 2031) (décisions du 2026-12-15 et du 2026-12-17 : U23 tous les 2 ans, édition en 2027)
 const CEJ='Championnats d’Europe juniors',CMJ='Championnats du monde juniors',CEU23='Championnats d’Europe U23',JMU='Jeux mondiaux universitaires';
 function calAmb(){if(!RELEVE)return CAL;const d=DOUBLE?['nc','el']:[DKEY[cur]],C={};
  for(let y=2027;y<=2032;y++){const L=[CEJ];
   if(d.includes('nc')&&y%2===1)L.push(CMJ+(DOUBLE?' (bassin)':''));
   if(d.includes('el')&&y%2===0)L.push(CMJ+(DOUBLE?' (eau libre)':''));
-  if(d.includes('nc'))L.push(y%2===0?CEU23:JMU);
+  if(d.includes('nc')&&y%2===1)L.push(CEU23,JMU);
   C[y]=L.concat(CAL[y]||[]);}
  return C;}
 const OBJ=['Multi-médaillé','Titre','Podium','Finale / top 8','Top 16','Sélection'];

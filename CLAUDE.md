@@ -176,3 +176,7 @@ Complète et remplace les [À VÉRIFIER] correspondants ci-dessus. « Fait » = 
 - Page 2 : intitulés techniques (colonnes, phases, notes, tuiles) traduits par la table `I18N_EN` et les règles `I18N_RX`.
 - Vocabulaire retenu : Analyse conjointe = Performance analysis ; Axe d'amélioration = Improvement ; Objectif de progression = Goal ; Indicateur de progrès = Indicator ; DTN = Technical Director.
 - Tout nouveau libellé du questionnaire doit être ajouté à `I18N_EN`, sinon il reste en français en mode EN.
+
+## Décisions de Pierre du 2026-12-17
+- Ambition libre (Relève, Espoir) en natation course : Championnats d'Europe U23 tous les 2 ans, les années impaires (édition en 2027), comme les Jeux mondiaux universitaires.
+- Référence de la page 2 : un nageur de 18 ans ou plus au 31 décembre de la saison est comparé au top 3 senior (meilleurs performers), quelle que soit sa catégorie.
