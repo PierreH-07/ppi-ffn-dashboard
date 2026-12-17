@@ -392,7 +392,7 @@ const I18N_EN=new Map([
 ["Bilan PDF","PDF review"],
 ["Bilan","Review"],
 ["Précédent","Previous"],["Accueil","Home"],["Suivant","Next"],["Imprimer","Print"],
-["Prototype de présentation. Données de la page 2 : Espadon, World Aquatics, PDF Omega (European Aquatics), profils de performance EL 2026. Rien n'est enregistré ni envoyé.","Presentation prototype. Page 2 data: Espadon, World Aquatics, Omega PDFs (European Aquatics), 2026 open water performance profiles. Nothing is saved or sent."],
+["Prototype de présentation. Données de la page 2 : Espadon, World Aquatics, PDF Omega (European Aquatics), profils de performance EL 2026. Les saisies sont enregistrées dans ce navigateur ; rien n'est envoyé.","Presentation prototype. Page 2 data: Espadon, World Aquatics, Omega PDFs (European Aquatics), 2026 open water performance profiles. Entries are saved in this browser; nothing is sent."],
 ["1. Les questions à se poser","1. Questions to ask"],
 ["1. Les questions à se poser, pour chaque axe d'amélioration","1. Questions to ask, for each improvement"],
 ["2. Ce qui doit émerger de cette partie de l'entretien","2. What should come out of this part of the meeting"],
@@ -1464,7 +1464,7 @@ function splitResultTables(m){
     if(hors.length){tb.append(grp('g-h','Pour information (hors référence)'));hors.forEach(x=>tb.append(x));}
   });
 }
-function render(){renderSteps();const m=document.getElementById('main');const pid=ORDER()[step];CTX=pid===2?((ATH[cur].coll||MIX())?'coll':null):pid===9?'ind':pid===8?'coll':null;m.innerHTML=PAGES[pid]()+nav()+(IMPORT?'':'<p class="foot">Prototype de présentation. Données de la page 2 : Espadon, World Aquatics, PDF Omega (European Aquatics), profils de performance EL 2026. Rien n’est enregistré ni envoyé.</p>');bind(m);if(pid===7){fitBilan(m);scaleBilan();}if(pid===1){tabifyBilan(m);splitResultTables(m);m.querySelectorAll('.tw table').forEach(t=>{const n=Math.max(...[...t.querySelectorAll('tr')].map(r=>r.children.length));if(n>=7)t.classList.add('dense');if(n>=11)t.classList.add('xdense');});}i18nDom(m);i18nDom(document.getElementById('steps'));i18nDom(document.getElementById('pageSubtitle'));}
+function render(){renderSteps();const m=document.getElementById('main');const pid=ORDER()[step];CTX=pid===2?((ATH[cur].coll||MIX())?'coll':null):pid===9?'ind':pid===8?'coll':null;m.innerHTML=PAGES[pid]()+nav()+(IMPORT?'':'<p class="foot">Prototype de présentation. Données de la page 2 : Espadon, World Aquatics, PDF Omega (European Aquatics), profils de performance EL 2026. Les saisies sont enregistrées dans ce navigateur ; rien n’est envoyé.</p>');bind(m);if(pid===7){fitBilan(m);scaleBilan();}if(pid===1){tabifyBilan(m);splitResultTables(m);m.querySelectorAll('.tw table').forEach(t=>{const n=Math.max(...[...t.querySelectorAll('tr')].map(r=>r.children.length));if(n>=7)t.classList.add('dense');if(n>=11)t.classList.add('xdense');});}i18nDom(m);i18nDom(document.getElementById('steps'));i18nDom(document.getElementById('pageSubtitle'));autoSave();}
 // ===== Pré-remplissage : questionnaire généré depuis le dashboard (balise #embedded-data) =====
 // IMPORT = { discipline, genere_le, admin:{…}, analyse:{saison, competition_reference, donnees:{…}} | null, precedent:{…} | null }
 let IMPORT=null;
@@ -1568,7 +1568,18 @@ function afficherFriseSeule(){document.title='Frise PPI '+ATH[cur].nom;
  document.body.removeAttribute('style');document.body.className='';document.body.innerHTML=buildFrise();
  let done=false;const go=()=>{if(done)return;done=true;fitFrise(document);window.print();};
  ln.onload=()=>{(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(go,200));};ln.onerror=go;document.head.appendChild(ln);setTimeout(go,2500);}
+// ===== Enregistrement automatique dans le navigateur (localStorage), une sauvegarde par athlète =====
+// Clé : questionnaire pré-rempli → licence (sinon nom, prénom, date de naissance) + date de génération du fichier ;
+// prototype → athlète d'exemple. Désactivé en consultation d'une fiche envoyée (IMPORT.fiche).
+const SAVE_PFX='ppi_v3_save_',SAVE_V=1;let SAVE_ON=false;
+function saveKey(k){if(!IMPORT)return SAVE_PFX+'demo_'+k;const ad=IMPORT.admin||{};
+ const id=String(ad.licence||[ad.nom,ad.prenom,ad.date_naissance].filter(Boolean).join('_')||'athlete').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_-]+/g,'_');
+ return SAVE_PFX+id+'_'+String(IMPORT.genere_le||'').slice(0,19);}
+function autoSave(){if(!SAVE_ON||!store[cur])return;try{localStorage.setItem(saveKey(cur),JSON.stringify({v:SAVE_V,date:new Date().toISOString(),s:store[cur]}));}catch(e){}}
+function chargerSauvegardes(){Object.keys(ATH).forEach(k=>{try{const o=JSON.parse(localStorage.getItem(saveKey(k))||'null');if(o&&o.v===SAVE_V&&o.s)store[k]=o.s;}catch(e){}});}
+document.addEventListener('input',autoSave);document.addEventListener('change',autoSave);window.addEventListener('pagehide',autoSave);
 if(IMPORT){appliquerImport();if(IMPORT.fiche)restaurerFiche(IMPORT.fiche);}
+if(!(IMPORT&&IMPORT.fiche)){chargerSauvegardes();SAVE_ON=true;}
 if(IMPORT&&IMPORT.fiche&&IMPORT.mode==='frise')afficherFriseSeule();else{document.documentElement.lang=LANG;i18nBtn();renderAth();render();i18nDom(document.querySelector('.header-section'));i18nDom(document.querySelector('.athlab'));}
 </script>
 </body>
